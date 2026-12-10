@@ -14,7 +14,9 @@
   <main class="page">
     <!-- 头图：与原版一致，依次展示全部图片 -->
     <div class="hero" :class="{empty: !images.length}">
-      <img v-for="(img, i) in images" :key="i" :src="img" alt="">
+      <div class="hero-track">
+        <img v-for="(img, i) in images" :key="i" :src="img" alt="">
+      </div>
       <div class="glass">
         <button class="gbtn" @click="goBack"><v-icon name="left" :size="20"></v-icon></button>
       </div>

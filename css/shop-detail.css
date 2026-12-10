@@ -2,7 +2,16 @@
 /* 头图 */
 .hero { position: relative; background: #ddd; }
 .hero.empty { height: 200px; }
-.hero > img { display: block; width: 100%; height: 270px; object-fit: cover; }
+/* 图片区：横向滑动，一屏一张，纵向固定 270px（避免多图纵向堆叠占满整屏） */
+.hero-track {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.hero-track::-webkit-scrollbar { display: none; }
+.hero-track > img {
+  display: block; flex: 0 0 100%; min-width: 0; width: 100%; height: 270px;
+  object-fit: cover; scroll-snap-align: center;
+}
 .hero .glass { position: absolute; top: 8px; left: 12px; right: 12px; display: flex; justify-content: space-between; }
 .gbtn {
   width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; color: #000;
