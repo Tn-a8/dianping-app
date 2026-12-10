@@ -1,108 +1,84 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-  <title>黑马点评</title>
-  <!-- 引入样式 -->
+  <meta name="theme-color" content="#F2F2F7">
+  <title>资料编辑 - 黑马点评</title>
   <link rel="stylesheet" href="./css/element.css">
-  <link href="./css/main.css" rel="stylesheet">
-  <link href="./css/info.css" rel="stylesheet">
-
-  <style type="text/css">
-
-  </style>
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/info.css">
 </head>
 <body>
-<div id="app">
-  <div class="header">
-    <div class="header-back-btn" @click="goBack" ><i class="el-icon-arrow-left"></i></div>
-    <div class="header-title">资料编辑&nbsp;&nbsp;&nbsp;</div>
+<div id="app" class="has-tab">
+  <div class="nav">
+    <button class="nav-btn" @click="goBack"><v-icon name="left" :size="26"></v-icon></button>
+    <span class="nav-title">资料编辑</span>
+    <span style="width:44px"></span>
   </div>
-  <div class="edit-container">
-    <div class="info-box">
-      <div class="info-item">
-        <div class="info-label">头像</div>
-        <div class="info-btn">
-          <img width="35" :src="user.icon || '/imgs/icons/default-icon.png'" alt="">
-          <div><i class="el-icon-arrow-right"></i></div>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="info-item">
-        <div class="info-label">昵称</div>
-        <div class="info-btn">
-          <div>{{user.nickName}}</div>
-          <div>
-            <i class="el-icon-arrow-right"></i>
-          </div>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="info-item">
-        <div class="info-label">个人介绍</div>
-        <div class="info-btn">
-          <div style="overflow: hidden; width: 150px;text-align: right">{{info.introduce || '介绍一下自己'}}</div>
-          <div>
-            <i class="el-icon-arrow-right"></i>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="info-box">
-      <div class="info-item">
-        <div class="info-label">性别</div>
-        <div class="info-btn">
-          <div>{{info.gender || '选择'}}</div>
-          <div><i class="el-icon-arrow-right"></i></div>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="info-item">
-        <div class="info-label">城市</div>
-        <div class="info-btn">
-          <div>{{info.city || '选择'}}</div>
-          <div><i class="el-icon-arrow-right"></i></div>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="info-item">
-        <div class="info-label">生日</div>
-        <div class="info-btn">
-          <div>{{info.birthday || '添加'}}</div>
-          <div><i class="el-icon-arrow-right"></i></div>
-        </div>
-      </div>
+
+  <main class="page edit">
+    <div class="ghead">基本信息</div>
+    <div class="group">
+      <a class="kv" href="javascript:void(0)">
+        <img class="avatar" :src="user.icon || '/imgs/icons/default-icon.png'" alt="">
+        <b>头像</b>
+        <v-icon name="right" class="chev"></v-icon>
+      </a>
+      <a class="kv" href="javascript:void(0)">
+        <b>昵称</b>
+        <span class="val">{{user.nickName}}</span>
+        <v-icon name="right" class="chev"></v-icon>
+      </a>
+      <a class="kv" href="javascript:void(0)">
+        <b>个人介绍</b>
+        <span class="val">{{info.introduce || '介绍一下自己'}}</span>
+        <v-icon name="right" class="chev"></v-icon>
+      </a>
     </div>
 
-    <div class="info-box">
-      <div class="info-item">
-        <div class="info-label">我的积分</div>
-        <div class="info-btn">
-          <div>查看积分</div>
-          <div><i class="el-icon-arrow-right"></i></div>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="info-item">
-        <div class="info-label">会员等级</div>
-        <div class="info-btn">
-          <div><a href="javascript:void(0)">成为VIP尊享特权</a></div>
-          <div><i class="el-icon-arrow-right"></i></div>
-        </div>
-      </div>
+    <div class="ghead">更多</div>
+    <div class="group">
+      <a class="kv" href="javascript:void(0)">
+        <b>性别</b>
+        <span class="val">{{info.gender || '选择'}}</span>
+        <v-icon name="right" class="chev"></v-icon>
+      </a>
+      <a class="kv" href="javascript:void(0)">
+        <b>城市</b>
+        <span class="val">{{info.city || '选择'}}</span>
+        <v-icon name="right" class="chev"></v-icon>
+      </a>
+      <a class="kv" href="javascript:void(0)">
+        <b>生日</b>
+        <span class="val">{{info.birthday || '添加'}}</span>
+        <v-icon name="right" class="chev"></v-icon>
+      </a>
     </div>
-  </div>
+
+    <div class="group">
+      <a class="kv" href="javascript:void(0)">
+        <b>我的积分</b>
+        <span class="val">查看积分</span>
+        <v-icon name="right" class="chev"></v-icon>
+      </a>
+      <a class="kv" href="javascript:void(0)">
+        <b>会员等级</b>
+        <span class="val">成为VIP尊享特权</span>
+        <v-icon name="right" class="chev"></v-icon>
+      </a>
+    </div>
+  </main>
+
   <foot-bar :active-btn="4"></foot-bar>
 </div>
 <script src="./js/vue.js"></script>
+<script src="./js/icons.js"></script>
 <script src="./js/axios.min.js"></script>
-<!-- 引入组件库 -->
 <script src="./js/element.js"></script>
 <script src="./js/common.js"></script>
 <script src="./js/footer.js"></script>
 <script>
-
   const app = new Vue({
     el: "#app",
     data: {

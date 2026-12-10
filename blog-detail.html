@@ -1,156 +1,83 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-  <title>黑马点评</title>
-  <!-- 引入样式 -->
+  <meta name="theme-color" content="#F2F2F7">
+  <title>笔记详情 - 黑马点评</title>
   <link rel="stylesheet" href="./css/element.css">
-
-  <link href="./css/blog-detail.css" rel="stylesheet">
-  <link href="./css/main.css" rel="stylesheet">
-
-  <style type="text/css">
-    .header{
-        position: relative;
-    }
-    .foot-view span{
-        font-size: 12px;
-    }
-    .liked{
-
-    }
-  </style>
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/blog-detail.css">
 </head>
 <body>
-<div id="app">
-  <div class="header">
-    <div class="header-back-btn" @click="goBack"><i class="el-icon-arrow-left"></i></div>
-    <div class="header-title"></div>
-    <div class="header-share">...</div>
-  </div>
-  <div style="height: 85%; overflow-y: scroll; overflow-x: hidden">
-    <div class="blog-info-box" ref="swiper"
-         @touchstart="moveStart"
-         @touchmove="moving"
-         @touchend="moveEnd">
+<div id="app" class="has-dock">
+  <main class="page" ref="page">
+    <!-- 图片轮播（手势滑动） -->
+    <div class="hero" ref="swiper" @touchstart="moveStart" @touchmove="moving" @touchend="moveEnd">
       <div class="swiper-item" v-for="(img, i) in blog.images" :key="i">
-        <img :src="img" alt="" style="width: 100%" height="100%">
+        <img :src="img" alt="">
       </div>
+      <div class="glass">
+        <button class="gbtn" @click.stop="goBack"><v-icon name="left" :size="20"></v-icon></button>
+      </div>
+      <span class="counter" v-if="(blog.images || []).length > 1">{{active + 1}} / {{blog.images.length}}</span>
+      <span class="dots" v-if="(blog.images || []).length > 1"><i v-for="(img, i) in blog.images" :key="i" :class="{on: i === active}"></i></span>
     </div>
-    <div class="basic">
-      <div class="basic-icon" @click="toOtherInfo">
-        <img :src="blog.icon || '/imgs/icons/default-icon.png'" alt="">
-      </div>
-      <div class="basic-info">
-        <div class="name">{{blog.name}}</div>
-        <span class="time">{{formatTime(new Date(blog.createTime))}}</span>
-      </div>
-      <div style="width: 20%">
-        <div class="logout-btn" @click="follow" v-show="!user || user.id !== blog.userId ">
-          {{followed ? '取消关注' : '关注'}}
+
+    <div class="post">
+      <div class="author">
+        <img class="avatar" :src="blog.icon || '/imgs/icons/default-icon.png'" alt="">
+        <div class="n">
+          <b>{{blog.name}}</b>
+          <span>{{formatTime(new Date(blog.createTime))}}</span>
         </div>
+        <button class="btn btn-fill btn-sm" v-show="!user || user.id !== blog.userId" @click="follow">{{followed ? '已关注' : '关注'}}</button>
+      </div>
+      <h1>{{blog.title}}</h1>
+      <div class="blog-text" v-html="blog.content"></div>
+
+      <a class="shop-card" v-if="shop.id" @click="toShop">
+        <img :src="shop.image" alt="">
+        <div class="c">
+          <b>{{shop.name}}</b>
+          <span>¥{{shop.avgPrice}}/人 · {{scoreText}} 分 · {{shop.area}}</span>
+        </div>
+        <v-icon name="right" class="chev"></v-icon>
+      </a>
+
+      <div class="likes" v-if="likes.length">
+        <span class="avs"><img v-for="u in likes.slice(0, 5)" :key="u.id" :src="u.icon || '/imgs/icons/default-icon.png'" alt=""></span>
+        <span class="fn">{{blog.liked || 0}} 人点赞</span>
       </div>
 
-    </div>
-    <div class="blog-text" v-html="blog.content">
-    </div>
-    <div class="shop-basic">
-      <div class="shop-icon">
-        <img :src="shop.image" alt="">
-      </div>
-      <div style="width: 80%">
-        <div class="name">{{shop.name}}</div>
-        <div>
-          <el-rate
-              v-model="shop.score/10">
-          </el-rate>
-        </div>
-          <div class="shop-avg">￥{{shop.avgPrice}}/人</div>
-      </div>
-    </div>
-    <div class="zan-box">
-      <div>
-        <svg t="1646634642977" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="2187" width="20" height="20">
-          <path d="M160 944c0 8.8-7.2 16-16 16h-32c-26.5 0-48-21.5-48-48V528c0-26.5 21.5-48 48-48h32c8.8 0 16 7.2 16 16v448zM96 416c-53 0-96 43-96 96v416c0 53 43 96 96 96h96c17.7 0 32-14.3 32-32V448c0-17.7-14.3-32-32-32H96zM505.6 64c16.2 0 26.4 8.7 31 13.9 4.6 5.2 12.1 16.3 10.3 32.4l-23.5 203.4c-4.9 42.2 8.6 84.6 36.8 116.4 28.3 31.7 68.9 49.9 111.4 49.9h271.2c6.6 0 10.8 3.3 13.2 6.1s5 7.5 4 14l-48 303.4c-6.9 43.6-29.1 83.4-62.7 112C815.8 944.2 773 960 728.9 960h-317c-33.1 0-59.9-26.8-59.9-59.9v-455c0-6.1 1.7-12 5-17.1 69.5-109 106.4-234.2 107-364h41.6z m0-64h-44.9C427.2 0 400 27.2 400 60.7c0 127.1-39.1 251.2-112 355.3v484.1c0 68.4 55.5 123.9 123.9 123.9h317c122.7 0 227.2-89.3 246.3-210.5l47.9-303.4c7.8-49.4-30.4-94.1-80.4-94.1H671.6c-50.9 0-90.5-44.4-84.6-95l23.5-203.4C617.7 55 568.7 0 505.6 0z" p-id="2188" :fill="blog.isLike ? '#ff6633' : '#82848a'"></path>
-        </svg>
-      </div>
-      <div class="zan-list">
-        <div class="user-icon-mini" v-for="u in likes" :key="u.id">
-          <img :src="u.icon || '/imgs/icons/default-icon.png'" alt="">
-        </div>
-        <div style="margin-left:10px;text-align: center;line-height: 24px;">{{blog.liked}}人点赞</div>
-      </div>
-    </div>
-    <div class="blog-divider"></div>
-    <div class="blog-comments">
-      <div class="comments-head">
-        <div>网友评价 <span>（119）</span></div>
-        <div><i class="el-icon-arrow-right"></i></div>
-      </div>
-      <div class="comment-list">
-        <div class="comment-box" v-for="i in 3" :key="i">
-          <div class="comment-icon">
-            <img
-                src="https://p0.meituan.net/userheadpicbackend/57e44d6eba01aad0d8d711788f30a126549507.jpg%4048w_48h_1e_1c_1l%7Cwatermark%3D0"
-                alt="">
-          </div>
-          <div class="comment-info">
-            <div class="comment-user">叶小乙 <span>Lv5</span></div>
-            <div style="display: flex;">
-              打分
-              <el-rate disabled v-model="4.5"></el-rate>
-            </div>
-            <div style="padding: 5px 0; font-size: 14px">
-              某平台上买的券，价格可以当工作餐吃，虽然价格便宜，但是这家店一点都没有...
-            </div>
-            <div class="comment-images">
-              <img
-                  src="https://qcloud.dpfile.com/pc/6T7MfXzx7USPIkSy7jzm40qZSmlHUF2jd-FZUL6WpjE9byagjLlrseWxnl1LcbuSGybIjx5eX6WNgCPvcASYAw.jpg"
-                  alt="">
-              <img
-                  src="https://qcloud.dpfile.com/pc/sZ5q-zgglv4VXEWU71xCFjnLM_jUHq-ylq0GKivtrz3JksWQ1f7oBWZsxm1DWgcaGybIjx5eX6WNgCPvcASYAw.jpg"
-                  alt="">
-              <img
-                  src="https://qcloud.dpfile.com/pc/xZy6W4NwuRFchlOi43DVLPFsx7KWWvPqifE1JTe_jreqdsBYA9CFkeSm2ZlF0OVmGybIjx5eX6WNgCPvcASYAw.jpg"
-                  alt="">
-              <img
-                  src="https://qcloud.dpfile.com/pc/xZy6W4NwuRFchlOi43DVLPFsx7KWWvPqifE1JTe_jreqdsBYA9CFkeSm2ZlF0OVmGybIjx5eX6WNgCPvcASYAw.jpg"
-                  alt="">
-            </div>
-            <div>
-              浏览641 &nbsp;&nbsp;&nbsp;&nbsp;评论5
-            </div>
+      <div class="sec-head" id="comments"><h2 class="t3">网友评价</h2><span class="fn muted">{{blog.comments || 0}} 条</span></div>
+      <div class="group comments">
+        <div class="cm" v-for="i in 3" :key="i">
+          <img src="/imgs/icons/kkjtbcr.jpg" alt="">
+          <div class="b">
+            <b>叶小乙 <span>Lv5</span></b>
+            <span class="stars"><v-icon v-for="n in 5" :key="n" name="star-fill" :size="11"></v-icon></span>
+            <p>某平台上买的券，价格可以当工作餐吃，虽然价格便宜，但是这家店一点都没有...</p>
           </div>
         </div>
-        <div
-            style="display: flex; justify-content: space-between;padding: 15px 0; border-top: 1px solid #f1f1f1; margin-top: 10px;">
-          <div>查看全部119条评价</div>
-          <div><i class="el-icon-arrow-right"></i></div>
-        </div>
       </div>
+      <p class="fn muted copyright">copyright ©2021 hmdp.com</p>
     </div>
-    <div class="blog-divider"></div>
-  </div>
-  <div class="foot">
-    <div class="foot-box">
-      <div class="foot-view"  @click="addLike()">
-        <svg t="1646634642977" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="2187" width="26" height="26">
-          <path d="M160 944c0 8.8-7.2 16-16 16h-32c-26.5 0-48-21.5-48-48V528c0-26.5 21.5-48 48-48h32c8.8 0 16 7.2 16 16v448zM96 416c-53 0-96 43-96 96v416c0 53 43 96 96 96h96c17.7 0 32-14.3 32-32V448c0-17.7-14.3-32-32-32H96zM505.6 64c16.2 0 26.4 8.7 31 13.9 4.6 5.2 12.1 16.3 10.3 32.4l-23.5 203.4c-4.9 42.2 8.6 84.6 36.8 116.4 28.3 31.7 68.9 49.9 111.4 49.9h271.2c6.6 0 10.8 3.3 13.2 6.1s5 7.5 4 14l-48 303.4c-6.9 43.6-29.1 83.4-62.7 112C815.8 944.2 773 960 728.9 960h-317c-33.1 0-59.9-26.8-59.9-59.9v-455c0-6.1 1.7-12 5-17.1 69.5-109 106.4-234.2 107-364h41.6z m0-64h-44.9C427.2 0 400 27.2 400 60.7c0 127.1-39.1 251.2-112 355.3v484.1c0 68.4 55.5 123.9 123.9 123.9h317c122.7 0 227.2-89.3 246.3-210.5l47.9-303.4c7.8-49.4-30.4-94.1-80.4-94.1H671.6c-50.9 0-90.5-44.4-84.6-95l23.5-203.4C617.7 55 568.7 0 505.6 0z" p-id="2188" :fill="blog.isLike ? '#ff6633' : '#82848a'"></path>
-        </svg>
-        <span :class="{liked: blog.isLike}">{{blog.liked}}</span>
-      </div>
-    </div>
-    <div style="width: 40%">
-    </div>
-    <div class="foot-box">
-      <div class="foot-view"><i class="el-icon-chat-square"></i></div>
-    </div>
+  </main>
+
+  <div class="dock">
+    <button class="pill" :class="{liked: blog.isLike}" @click="addLike">
+      <v-icon :name="blog.isLike ? 'heart-fill' : 'heart'" :size="20"></v-icon>{{blog.liked || 0}}
+    </button>
+    <button class="pill" @click="toComments">
+      <v-icon name="message" :size="20"></v-icon>{{blog.comments || 0}}
+    </button>
   </div>
 </div>
+
 <script src="./js/vue.js"></script>
+<script src="./js/icons.js"></script>
 <script src="./js/axios.min.js"></script>
-<!-- 引入组件库 -->
 <script src="./js/element.js"></script>
 <script src="./js/common.js"></script>
 <script>
@@ -173,16 +100,13 @@
       container: null,
       items: [],
       active: 0,
-      start: {
-        x: 0,
-        y: 0
-      },
-      move: {
-        x: 0,
-        y: 0
-      },
+      start: { x: 0, y: 0 },
+      move: { x: 0, y: 0 },
       sensitivity: 60,
       resistance: 0.3
+    },
+    computed: {
+      scoreText() { return ((this.shop.score || 0) / 10).toFixed(1); }
     },
     created() {
       let id = util.getUrlParam("id");
@@ -198,13 +122,18 @@
         this.setTransform()
         this.setTransition('none')
       },
-      goBack() {
-        history.back();
+      goBack() { history.back(); },
+      toShop() {
+        if (this.shop.id) location.href = "/shop-detail.html?id=" + this.shop.id;
       },
-      toOtherInfo(){
-        if(this.blog.userId === this.user.id){
+      toComments() {
+        let el = document.getElementById("comments");
+        if (el) this.$refs.page.scrollTo({top: el.offsetTop - 8, behavior: "smooth"});
+      },
+      toOtherInfo() {
+        if (this.blog.userId === this.user.id) {
           location.href = "/info.html"
-        }else{
+        } else {
           location.href = "/other-info.html?id=" + this.blog.userId
         }
       },
@@ -213,6 +142,7 @@
           .then(({data}) => {
             data.images = data.images.split(",")
             this.blog = data;
+            document.title = data.title + " - 黑马点评";
             this.$nextTick(this.init);
             this.queryShopById(data.shopId)
             this.queryLikeList(id);
@@ -228,14 +158,14 @@
           })
           .catch(this.$message.error)
       },
-      queryLikeList(id){
+      queryLikeList(id) {
         axios.get("/blog/likes/" + id)
           .then(({data}) => this.likes = data)
           .catch(this.$message.error)
       },
-      addLike(){
-        axios.put("/blog/like/" +this.blog.id)
-          .then(({data}) => {
+      addLike() {
+        axios.put("/blog/like/" + this.blog.id)
+          .then(() => {
             axios.get("/blog/" + this.blog.id)
               .then(({data}) => {
                 data.images = data.images.split(",")
@@ -244,16 +174,14 @@
               })
               .catch(this.$message.error)
           })
-          .catch(err => {
-            this.$message.error(err)
-          })
+          .catch(err => this.$message.error(err))
       },
-      isFollowed(){
+      isFollowed() {
         axios.get("/follow/or/not/" + this.blog.userId)
           .then(({data}) => this.followed = data)
           .catch(this.$message.error)
       },
-      follow(){
+      follow() {
         axios.put("/follow/" + this.blog.userId + "/" + !this.followed)
           .then(() => {
             this.$message.success(this.followed ? "已取消关注" : "已关注")
@@ -264,17 +192,13 @@
       formatTime(b) {
         return b.getFullYear() + "年" + (b.getMonth() + 1) + "月" + b.getDate() + "日 ";
       },
-      formatMinutes(m) {
-        if (m < 10) m = "0" + m
-        return m;
-      },
-      queryLoginUser(){
+      queryLoginUser() {
         // 查询用户信息
         axios.get("/user/me")
           .then(({ data }) => {
             // 保存用户
             this.user = data;
-            if(this.user.id !== this.blog.userId){
+            if (this.user.id !== this.blog.userId) {
               this.isFollowed();
             }
           })
@@ -285,7 +209,6 @@
         this._width = this.container.offsetWidth || document.documentElement.offsetWidth
       },
       // 根据当前活动子项的下标计算各个子项的X轴位置
-      // 计算公式(子项的下标 - 当前活动下标) * 子项宽度 + 偏移(手指移动距离)；
       setTransform(offset) {
         offset = offset || 0
         each(this.items, (item, i) => {
@@ -305,13 +228,11 @@
         })
       },
       moveStart(e) {
-        console.log('moveStart')
         this.start.x = e.changedTouches[0].pageX
         this.start.y = e.changedTouches[0].pageY
         this.setTransition('none')
       },
       moving(e) {
-        console.log('moving')
         e.preventDefault()
         e.stopPropagation()
         let distanceX = e.changedTouches[0].pageX - this.start.x
@@ -328,7 +249,6 @@
         }
       },
       moveEnd(e) {
-        console.log('moveEnd')
         if (this.isMoving) {
           e.preventDefault()
           e.stopPropagation()
@@ -347,14 +267,11 @@
         }
       },
       next() {
-        let index = this.active + 1
         // 运用动画切换到指定下标的子项
-        this.go(index)
+        this.go(this.active + 1)
       },
       prev() {
-        let index = this.active - 1
-        // 运用动画切换到指定下标的子项
-        this.go(index)
+        this.go(this.active - 1)
       },
       reset() {
         this.start.x = 0
@@ -369,7 +286,6 @@
       destroy() {
         this.setTransition('none')
       },
-      // 运用动画切换到指定下标的子项
       go(index) {
         this.active = index
         if (this.active < 0) {

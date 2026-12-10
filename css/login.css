@@ -1,63 +1,30 @@
-.login-container{
-    height: 100%;
+/* 登录（验证码 / 密码） */
+.login { padding: 20px 16px 40px; }
+.brand { padding: 12px 0 24px; }
+.brand .logo {
+  width: 60px; height: 60px; border-radius: 16px; background: var(--tint); color: #fff;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
+  box-shadow: 0 6px 16px rgba(255, 149, 0, .32);
 }
-.header{
-    width: 100%;
-    height: 7%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 2px solid #ff6633;
+.brand h1 { font-size: 28px; line-height: 34px; font-weight: 700; }
+.brand p { margin-top: 6px; }
+/* 表单：白底分组，行间细分割线 */
+.form { margin: 0 0 20px; }
+.form .el-input__inner { border-radius: 0; background: transparent; height: 48px; line-height: 48px; font-size: 17px; }
+.form .el-input__inner:focus { background: transparent; }
+.form > .el-input + .el-input::before, .form .code-row::before { content: ""; display: block; height: .5px; background: var(--sep); margin-left: 16px; }
+.code-row { display: flex; align-items: center; padding-right: 8px; }
+.code-row .el-input { flex: 1; min-width: 0; }
+.code-row .el-button { flex: 0 0 auto; margin-left: 8px; padding: 9px 14px; font-size: 14px; }
+.form .el-input__suffix { line-height: 48px; }
+.form .el-input__icon { font-size: 18px; color: var(--label2); }
+.login > .btn-lg { display: flex; width: 100%; }
+/* 协议勾选 */
+.agree { display: flex; align-items: flex-start; gap: 10px; margin-top: 28px; cursor: pointer; }
+.agree .dot {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(60, 60, 67, .3); flex: 0 0 auto; margin-top: -2px;
+  display: flex; align-items: center; justify-content: center; transition: background .15s, border-color .15s;
 }
-.header-back-btn{
-    width: 10%;
-    color: #ff6633;
-    font-size: 22px;
-}
-.header-title {
-    width: 90%;
-    text-align: center;
-    font-size: 18px;
-    font-family: Hiragino Sans GB,Arial,Helvetica,"\5B8B\4F53",sans-serif;
-}
-
-.content{
-    height: 93%;
-    background-color: #f7f5f5;
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-.login-form {
-    height: 85%;
-}
-.login-radio {
-    height: 15%;
-    width: 100%;
-    display: flex;
-    align-items: start;
-}
-input[type="radio"] + label::before {
-    content: "\a0"; /*不换行空格*/
-    display: inline-block;
-    vertical-align: middle;
-    font-size: 12px;
-    width: 0.7em;
-    height: 0.7em;
-    margin-right: .4em;
-    border-radius: 50%;
-    border: 2px solid #F63;
-    text-indent: .15em;
-    line-height: 1; 
-    padding: .2em;
-}
-input[type="radio"]:checked + label::before {
-    background-color: #F63;
-    background-clip: content-box;
-    padding: .2em;
-}
-input[type="radio"] {
-    opacity: 0;
-}
+.agree .dot.on { background: var(--tint); border-color: var(--tint); }
+.agree .dot.on::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.agree .fn { line-height: 19px; }

@@ -1,320 +1,47 @@
-
-.header {
-    background-color: #fff;
+/* 商户详情 */
+/* 头图 */
+.hero { position: relative; background: #ddd; }
+.hero.empty { height: 200px; }
+.hero > img { display: block; width: 100%; height: 270px; object-fit: cover; }
+.hero .glass { position: absolute; top: 8px; left: 12px; right: 12px; display: flex; justify-content: space-between; }
+.gbtn {
+  width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; color: #000;
+  background: rgba(255, 255, 255, .78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  display: flex; align-items: center; justify-content: center;
 }
-
-.top-bar {
-    height: 60px;
+.gbtn .vi { stroke-width: 2.4; }
+/* 内容面板 */
+.sheet { margin-top: 14px; padding-bottom: 12px; }
+.sheet > h1 { padding: 0 16px; }
+.rating { display: flex; align-items: center; gap: 8px; padding: 6px 16px 0; }
+.rating b { font-size: 24px; line-height: 28px; font-weight: 700; color: var(--tint); letter-spacing: -.01em; }
+.rating .stars { display: flex; gap: 2px; color: var(--tint); }
+.rating .stars .vi.dim { color: rgba(255, 149, 0, .3); }
+.rating span { font-size: 15px; line-height: 20px; color: var(--label2); }
+.sheet .sec-head { padding: 10px 32px 8px; }
+/* 代金券 */
+.vrow { padding: 12px 12px 12px 16px; position: relative; }
+.vrow + .vrow::before { content: ""; position: absolute; left: 16px; right: 0; top: 0; height: .5px; background: var(--sep); }
+.vrow .top { display: flex; align-items: baseline; gap: 10px; }
+.vrow .top b { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.vrow .top small {
+  flex: 1; min-width: 0; font-size: 13px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-
-.header {
-    width: 100%;
-    line-height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 2px solid #ff6633;
-    position: fixed;
-    top: 0;
-    z-index: 500;
-}
-
-.header-back-btn {
-    width: 10%;
-    color: #ff6633;
-    font-size: 24px;
-    font-weight: bold;
-}
-
-.header-title {
-    width: 80%;
-    text-align: center;
-    font-size: 18px;
-    font-family: Hiragino Sans GB, Arial, Helvetica, "\5B8B\4F53", sans-serif;
-}
-
-.header-share {
-    width: 10%;
-    text-align: center;
-    font-size: 18px;
-    color: #82848a;
-    font-weight: bold;
-    font-family: Hiragino Sans GB, Arial, Helvetica, "\5B8B\4F53", sans-serif;
-}
-
-.shop-title {
-    font-size: 20px;
-    font-weight: bold;
-    margin: 5px 0;
-}
-
-.shop-rate {
-    margin: 5px 0;
-    display: flex;
-    justify-content: space-between;
-}
-
-.shop-rate-info {
-    margin: 5px 0;
-    color: #82848a;
-}
-
-.shop-info-box {
-    padding: 0 10px;
-}
-
-.shop-rank {
-    margin: 5px 0;
-    display: flex;
-    width: 100%;
-}
-
-.shop-rank span {
-    color: #B15E2C;
-    font-size: 11px;
-    background: linear-gradient(
-            -248deg, #FFEBCF 2%, #FFECDD 61%);
-    border-radius: 1px;
-    height: 20px;
-    line-height: 20px;
-    padding: 0 6px;
-}
-
-.shop-rank div {
-    color: #5a5b5b;
-    font-size: 14px;
-    width: 45%;
-    text-align: end;
-}
-
-.shop-images {
-    display: flex;
-    overflow-x: scroll;
-    padding: 5px 0;
-}
-
-.shop-images img {
-    height: 106px;
-    width: 145px;
-    margin-right: 3px;
-    display: inline-block;
-    border-radius: 7px;
-    border: 1px solid #e1e1e1;
-}
-
-.shop-address {
-    font-size: 14px;
-    color: #82848a;
-    height: 42px;
-    display: flex;
-    align-items: center;
-    padding: 5px 0;
-}
-
-.shop-divider {
-    height: 10px;
-    background-color: #f3f1f1;
-}
-
-.shop-open-time {
-    display: flex;
-    padding: 10px;
-    font-size: 14px;
-}
-
-.shop-open-time div {
-    margin-right: 10px;
-}
-
-.line-right {
-    width: 40px;
-    flex-grow: 1;
-    color: #82848a;
-    font-size: 12px;
-    text-align: right;
-}
-
-.shop-voucher {
-    padding: 10px;
-}
-
-.voucher-icon {
-    display: inline-block;
-    line-height: 16px;
-    background-color: #f5a966;
-    color: white;
-    padding: 0 4px 2px 4px;
-}
-
-.voucher-box {
-    background-color: #fff1f1;
-    border-radius: 5px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 5px;
-    margin: 10px 0;
-}
-
-.voucher-circle {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-around;
-    height: 80px;
-}
-
-.voucher-b{
-    height: 10px;
-    width: 10px;
-    background-color: #fff;
-    border-radius: 50%;
-}
-
-.voucher-left {
-    flex-grow: 1;
-    margin-left: 15px;
-}
-
-.voucher-right {
-    margin-right: 15px;
-}
-
-.voucher-title, .voucher-subtitle, .voucher-price {
-    padding: 5px 0;
-}
-
-.voucher-title {
-    font-weight: bold;
-}
-
-.voucher-subtitle {
-    color: #82848a;
-}
-
-.voucher-price {
-    color: #F63;
-    display: flex;
-    align-items: center;
-}
-
-.voucher-price div {
-    font-weight: bold;
-    font-size: 14px;
-}
-
-.voucher-price span {
-    margin-left: 10px;
-    font-size: 10px;
-    padding: 0 5px;
-    line-height: 10px;
-    background-color: #fce5e5;
-}
-
-.voucher-btn {
-    background-color: #ff6633;
-    color: white;
-    font-size: 14px;
-    line-height: 30px;
-    width: 65px;
-    text-align: center;
-    border-radius: 15px;
-}
-.seckill-box{
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    font-size: 12px;
-    padding: 15px 0 0 0;
-}
-.seckill-box div{
-    font-size: 12px;
-}
-.disable-btn{
-    background-color: #adacab;
-}
-.seckill-time{
-    color: #F63;
-}
-.seckill-stock {
-    color: #adacab;
-}
-.seckill-stock span{
-    background-color: #fce5e5;
-    color: rgb(240, 51, 51);
-}
-.copyright {
-    color: #d1d1d1;
-    margin-top: 20px;
-    text-shadow: 0 1px 1px #fff;
-    text-align: center;
-}
-.shop-comments {
-    padding: 10px;
-}
-.comments-head {
-    display: flex;
-    justify-content: space-between;
-    font-size: 14px;
-    font-weight: bold;
-}
-.comments-head span {
-    font-size: 12px;
-    font-weight: normal;
-    color: #82848a;
-}
-.comment-tags {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-}
-.comment-tags div {
-    width: 25%;
-    border: 1px solid #427fc4;
-    border-radius: 5px;
-    text-align: center;
-    color: #427fc4;
-    padding: 5px 10px;
-    margin-top: 7px;
-}
-.comment-list {
-    margin-top: 15px;
-}
-.comment-box {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 15px;
-}
-.comment-icon {
-    width: 55px;
-}
-.comment-icon img{
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-}
-.comment-info {
-    width: 80%;
-    flex-grow: 1;
-}
-.comment-user {
-    font-size: 14px;
-}
-.comment-user span {
-    font-size: 10px;
-    padding: 0 10px;
-    border-radius: 8px;
-    background-color: #f7b253;
-    color: white;
-}
-.comment-images {
-    display: flex;
-    width: 100%;
-    overflow-x: scroll;
-    padding: 10px 0;
-}
-.comment-images img {
-    height: 94px;
-    width: 92px;
-    border-radius: 5px;
-    margin-right: 5px;
-}
+.vrow .bot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.price { display: flex; align-items: baseline; gap: 6px; }
+.price b { font-size: 20px; line-height: 24px; font-weight: 700; color: var(--tint); }
+.price s { font-size: 13px; color: var(--label3); }
+.price em { font-style: normal; font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 5px; background: var(--tint-soft); color: var(--tint); }
+.stock { font-size: 13px; line-height: 18px; color: var(--label2); margin-top: 2px; }
+.vrow .btn { width: 92px; height: 36px; padding: 0; }
+/* 评价（静态示例） */
+.comments { padding: 4px 12px; }
+.cm { display: flex; gap: 10px; padding: 12px 4px; position: relative; }
+.cm + .cm::before { content: ""; position: absolute; left: 46px; right: 0; top: 0; height: .5px; background: var(--sep); }
+.cm > img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.cm .b { flex: 1; min-width: 0; }
+.cm .b b { font-size: 15px; font-weight: 600; }
+.cm .b b span { font-size: 11px; font-weight: 600; color: #fff; background: var(--tint); border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; }
+.cm .stars { display: flex; gap: 1px; color: var(--tint); margin-top: 2px; }
+.cm p { font-size: 15px; line-height: 21px; margin-top: 4px; color: #111; }
+.copyright { text-align: center; padding: 8px 0 24px; }

@@ -1,83 +1,78 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-  <title>黑马点评</title>
-  <!-- 引入样式 -->
+  <meta name="theme-color" content="#F2F2F7">
+  <title>发笔记 - 黑马点评</title>
   <link rel="stylesheet" href="./css/element.css">
-  <link href="./css/main.css" rel="stylesheet">
-  <link href="./css/blog-edit.css" rel="stylesheet">
-
-  <style type="text/css">
-
-  </style>
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/blog-edit.css">
 </head>
 <body>
 <div id="app">
-  <div class="header">
-    <div class="header-cancel-btn" @click="goBack">取消</div>
-    <div class="header-title">&nbsp;&nbsp;发笔记<i class="el-icon-info"></i></div>
-    <div class="header-commit">
-      <div class="header-commit-btn" @click="submitBlog">发布</div>
-    </div>
+  <div class="nav">
+    <button class="nav-btn" style="color:var(--blue)" @click="goBack">取消</button>
+    <span class="nav-title">发笔记</span>
+    <button class="btn btn-fill btn-sm" @click="submitBlog">发布</button>
   </div>
-  <div class="upload-box">
-    <input type="file" @change="fileSelected" name="file" ref="fileInput" style="display: none">
-    <div class="upload-btn" @click="openFileDialog">
-      <i class="el-icon-camera"></i>
-      <div style="font-size: 12px;line-height: 12px">上传照片</div>
-    </div>
-    <div class="pic-list">
+
+  <main class="page">
+    <div class="upload-box">
+      <input type="file" @change="fileSelected" name="file" ref="fileInput" style="display: none">
       <div class="pic-box" v-for="(f,i) in fileList" :key="i">
         <img :src="f" alt="">
-        <i class="el-icon-close" @click="deletePic(i)"></i>
+        <button class="del" @click="deletePic(i)"><v-icon name="close" :size="14"></v-icon></button>
       </div>
+      <button class="upload-btn" @click="openFileDialog">
+        <v-icon name="camera" :size="28"></v-icon>
+        <span class="cp">上传照片</span>
+      </button>
     </div>
-  </div>
-  <div class="blog-title">
-    <input v-model="params.title" type="text" placeholder="填写标题更容易上首页哦~">
-  </div>
-  <div class="blog-content">
-    <textarea v-model="params.content" placeholder="最近打卡了什么地方，有什么新奇体验呢？"></textarea>
-  </div>
-  <div class="divider"></div>
-  <div class="blog-shop" @click="showDialog=true">
-    <div class="shop-left">关联商户</div>
-    <div v-if="selectedShop.name">{{selectedShop.name}}</div>
-    <div v-else>去选择&nbsp;<i class="el-icon-arrow-right"></i></div>
-  </div>
+
+    <div class="group form">
+      <input v-model="params.title" class="tinput" type="text" placeholder="填写标题更容易上首页哦~">
+      <textarea v-model="params.content" placeholder="最近打卡了什么地方，有什么新奇体验呢？"></textarea>
+    </div>
+
+    <div class="ghead">关联商户</div>
+    <a class="group kv" href="javascript:void(0)" @click="showDialog=true">
+      <b>{{selectedShop.name || '去选择关联商户'}}</b>
+      <v-icon name="right" class="chev"></v-icon>
+    </a>
+  </main>
+
   <div class="mask" v-show="showDialog" @click="showDialog=false"></div>
 
-  <transition name="el-zoom-in-bottom">
+  <transition name="sheet">
     <div class="shop-dialog" v-show="showDialog">
-      <div class="blog-shop">
-        <div class="shop-left">关联商户</div>
+      <div class="sheet-head">
+        <b class="t3">关联商户</b>
+        <button class="circ" style="width:32px;height:32px" @click="showDialog=false"><v-icon name="close" :size="16"></v-icon></button>
       </div>
-      <div class="search-bar">
-        <div class="city-select">杭州 <i class="el-icon-arrow-down"></i></div>
-        <div class="search-input">
-          <i class="el-icon-search" @click="queryShops"></i>
-          <input v-model="shopName" type="text" placeholder="搜索商户名称">
-        </div>
+      <div class="search">
+        <v-icon name="search" :size="16"></v-icon>
+        <input v-model="shopName" type="search" placeholder="搜索商户名称" @keyup.enter="queryShops">
+        <button class="search-go" @click="queryShops">搜索</button>
       </div>
       <div class="shop-list">
-        <div v-for="s in shops" class="shop-item" @click="selectShop(s)">
+        <a class="shop-item" v-for="s in shops" :key="s.id" @click="selectShop(s)">
           <div class="shop-name">{{s.name}}</div>
-          <div>{{s.area}}</div>
-        </div>
+          <div class="fn muted">{{s.area}}</div>
+          <v-icon name="right" class="chev"></v-icon>
+        </a>
+        <div class="empty" v-if="!shops.length">没有找到商户</div>
       </div>
     </div>
   </transition>
 </div>
+
 <script src="./js/vue.js"></script>
+<script src="./js/icons.js"></script>
 <script src="./js/axios.min.js"></script>
-<!-- 引入组件库 -->
 <script src="./js/element.js"></script>
 <script src="./js/common.js"></script>
-<script src="./js/footer.js"></script>
 <script>
-
   const app = new Vue({
     el: "#app",
     data() {
@@ -149,9 +144,6 @@
       },
       goBack() {
         history.back();
-      },
-      handleRemove(file) {
-        console.log(file);
       }
     },
 

@@ -1,87 +1,74 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="zh-CN">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-  <title>黑马点评</title>
-  <!-- 引入样式 -->
+  <meta name="theme-color" content="#F2F2F7">
+  <title>TA的主页 - 黑马点评</title>
   <link rel="stylesheet" href="./css/element.css">
-  <link href="./css/main.css" rel="stylesheet">
-  <link href="./css/info.css" rel="stylesheet">
-
-  <style type="text/css">
-      .el-tabs--bottom .el-tabs__item.is-bottom:nth-child(2), .el-tabs--bottom .el-tabs__item.is-top:nth-child(2), .el-tabs--top .el-tabs__item.is-bottom:nth-child(2), .el-tabs--top .el-tabs__item.is-top:nth-child(2) {
-          padding-left: 15px;
-      }
-      .el-tabs, .el-tab-pane{
-          height: 100%;
-      }
-      .el-tabs__header{
-          height: 10%;
-      }
-      .el-tabs__content{
-          height: 90%;
-      }
-  </style>
-
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/info.css">
 </head>
-
 <body>
-<div id="app">
-  <div class="header">
-    <div class="header-back-btn" @click="goBack"><i class="el-icon-arrow-left"></i></div>
-    <div class="header-title">&nbsp;&nbsp;&nbsp;</div>
+<div id="app" class="has-tab">
+  <div class="nav">
+    <button class="nav-btn" @click="goBack"><v-icon name="left" :size="26"></v-icon></button>
+    <span class="nav-title">{{user.nickName || '主页'}}</span>
+    <span style="width:44px"></span>
   </div>
-  <div class="basic">
-    <div class="basic-icon">
-      <img :src="user.icon || '/imgs/icons/default-icon.png'" alt="">
+
+  <main class="page">
+    <div class="profile">
+      <img class="avatar" :src="user.icon || '/imgs/icons/default-icon.png'" alt="">
+      <div class="n">
+        <h1 class="t2">{{user.nickName || '用户'}}</h1>
+        <span class="sh muted">杭州</span>
+      </div>
+      <button class="btn btn-sm" :class="followed ? 'btn-gray' : 'btn-fill'" @click="follow">{{followed ? '已关注' : '关注'}}</button>
     </div>
-    <div class="basic-info">
-      <div class="name">{{user.nickName}}</div>
-      <span>杭州</span>
+    <div class="group bio">
+      <p class="sh" v-if="info.introduce">{{info.introduce}}</p>
+      <p class="sh muted" v-else>这个人很懒，什么都没有留下</p>
     </div>
-    <div class="logout-btn" @click="follow" style="text-align: center">
-      {{followed ? "取消关注" : "关注"}}
+
+    <div class="content">
+      <el-tabs v-model="activeName" @tab-click="handleClick">
+        <el-tab-pane label="笔记" name="1">
+          <div class="grid" v-if="blogs.length">
+            <a class="gcard" v-for="b in blogs" :key="b.id" :href="'/blog-detail.html?id=' + b.id">
+              <img :src="cover(b)" alt="">
+              <div class="b">
+                <h3>{{b.title}}</h3>
+                <div class="f">
+                  <em><v-icon name="heart" :size="14"></v-icon>{{b.liked}}</em>
+                  <span><v-icon name="message" :size="14"></v-icon>{{b.comments}}</span>
+                </div>
+              </div>
+            </a>
+          </div>
+          <div class="empty" v-else>TA还没有发布过笔记</div>
+        </el-tab-pane>
+        <el-tab-pane label="共同关注" name="2">
+          <div class="ghead">你们都关注了</div>
+          <div class="group" v-if="commonFollows.length">
+            <a class="follow" v-for="u in commonFollows" :key="u.id" :href="'/other-info.html?id=' + u.id">
+              <img class="avatar" :src="u.icon || '/imgs/icons/default-icon.png'" alt="">
+              <span class="n">{{u.nickName}}</span>
+              <v-icon name="right" class="chev"></v-icon>
+            </a>
+          </div>
+          <div class="empty" v-else>暂无共同关注</div>
+        </el-tab-pane>
+      </el-tabs>
     </div>
-  </div>
-  <div class="introduce">
-    <span v-if="info.introduce"></span>
-    <span v-else>这个人很懒，什么都没有留下</span>
-  </div>
-  <div class="content">
-    <el-tabs v-model="activeName" @tab-click="handleClick">
-      <el-tab-pane label="笔记" name="1">
-        <div v-for="b in blogs" :key="b.id" class="blog-item">
-          <div class="blog-img"><img :src="b.images.split(',')[0]" alt=""></div>
-          <div class="blog-info">
-            <div class="blog-title" v-html="b.title"></div>
-            <div class="blog-liked"><img src="/imgs/thumbup.png" alt=""> {{b.liked}}</div>
-            <div class="blog-comments"><i class="el-icon-chat-dot-round"></i> {{b.comments}}</div>
-          </div>
-        </div>
-      </el-tab-pane>
-      <el-tab-pane label="共同关注" name="2">
-        <div>你们都关注了：</div>
-        <div class="follow-info" v-for="u in commonFollows" :key="u.id">
-          <div class="follow-info-icon" @click="toOtherInfo(u.id)">
-            <img :src="u.icon || '/imgs/icons/default-icon.png'" alt="">
-          </div>
-          <div class="follow-info-name">
-            <div class="name">{{u.nickName}}</div>
-          </div>
-          <div class="follow-info-btn" @click="toOtherInfo(u.id)">
-              去主页看看
-          </div>
-        </div>
-      </el-tab-pane>
-    </el-tabs>
-  </div>
+  </main>
+
   <foot-bar :active-btn="0"></foot-bar>
 </div>
+
 <script src="./js/vue.js"></script>
+<script src="./js/icons.js"></script>
 <script src="./js/axios.min.js"></script>
-<!-- 引入组件库 -->
 <script src="./js/element.js"></script>
 <script src="./js/common.js"></script>
 <script src="./js/footer.js"></script>
@@ -103,6 +90,7 @@
       this.queryLoginUser();
     },
     methods: {
+      cover(b) { return (b.images || "").split(",")[0]; },
       queryBlogs() {
         axios.get("/blog/of/user", {
             params: {id: this.user.id, current: 1}
@@ -126,6 +114,7 @@
           .then(({data}) => {
             // 保存用户
             this.user = data;
+            document.title = (data.nickName || "TA") + "的主页 - 黑马点评";
             // 查询用户详情
             this.queryUserInfo();
             // 查询用户笔记
@@ -186,5 +175,4 @@
   })
 </script>
 </body>
-
 </html>
