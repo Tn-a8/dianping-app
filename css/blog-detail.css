@@ -23,6 +23,9 @@
 .author .n { flex: 1; min-width: 0; }
 .author .n b { display: block; font-size: 16px; line-height: 20px; font-weight: 600; }
 .author .n span { font-size: 13px; line-height: 18px; color: var(--label2); }
+.author-acts { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.btn-xs { height: 30px; padding: 0 11px; font-size: 13px; gap: 4px; }
+.btn-danger-soft { background: rgba(255, 59, 48, .12); color: var(--red); }
 .post h1 { font-size: 22px; line-height: 30px; font-weight: 700; margin-top: 14px; }
 .blog-text { font-size: 17px; line-height: 27px; color: #111; margin-top: 10px; word-break: break-word; }
 .blog-text img { max-width: 100%; height: auto; border-radius: 12px; margin-top: 8px; }
@@ -40,14 +43,67 @@
 .avs { display: flex; }
 .avs img { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--bg); object-fit: cover; }
 .avs img + img { margin-left: -6px; }
-/* 评价（静态示例） */
-.comments { padding: 4px 12px; }
-.cm { display: flex; gap: 10px; padding: 12px 4px; position: relative; }
-.cm + .cm::before { content: ""; position: absolute; left: 46px; right: 0; top: 0; height: .5px; background: var(--sep); }
-.cm > img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+/* 评价与二级回复 */
+.comments { margin: 0 0 12px; padding: 4px 12px; }
+.cm-empty { text-align: center; color: var(--label2); font-size: 14px; padding: 28px 12px; }
+.cm { display: flex; gap: 10px; padding: 12px 2px; position: relative; }
+.cm + .cm::before { content: ""; position: absolute; left: 44px; right: 0; top: 0; height: .5px; background: var(--sep); }
+.cm > img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
 .cm .b { flex: 1; min-width: 0; }
-.cm .b b { font-size: 15px; font-weight: 600; }
-.cm .b b span { font-size: 11px; font-weight: 600; color: #fff; background: var(--tint); border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; }
-.cm .stars { display: flex; gap: 1px; color: var(--tint); margin-top: 2px; }
-.cm p { font-size: 15px; line-height: 21px; margin-top: 4px; color: #111; }
+.cm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cm-head b { font-size: 14px; font-weight: 600; color: var(--label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-time { font-size: 12px; color: var(--label2); flex: 0 0 auto; }
+.cm-text { font-size: 15px; line-height: 21px; margin-top: 4px; color: #111; word-break: break-word; cursor: pointer; }
+.cm-ops { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+.cm-act {
+  border: 0; background: transparent; padding: 2px 0; font-size: 12px; font-weight: 500;
+  color: var(--label2); cursor: pointer; line-height: 16px;
+}
+.cm-act:active { opacity: .6; }
+.cm-del { color: var(--red); }
+/* 二级回复楼层 */
+.replies { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: var(--bg); }
+.rp { display: flex; gap: 8px; padding: 7px 0; position: relative; }
+.rp + .rp::before { content: ""; position: absolute; left: 32px; right: 0; top: 0; height: .5px; background: var(--sep); }
+.rp > img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; margin-top: 1px; }
+.rp-b { flex: 1; min-width: 0; }
+.rp-b .cm-head b { font-size: 13px; }
+.rp-text { font-size: 14px; line-height: 20px; margin-top: 3px; color: #111; word-break: break-word; cursor: pointer; }
+.reply-to { color: var(--label2); }
+.reply-to em { font-style: normal; color: var(--blue); font-weight: 500; }
+/* 加载更多 */
+.more-link {
+  display: block; width: 100%; border: 0; background: transparent; color: var(--blue);
+  font-size: 13px; font-weight: 500; text-align: center; cursor: pointer;
+}
+.more-link:disabled { color: var(--label2); cursor: default; }
+.cm-more { padding: 12px 0 8px; border-top: .5px solid var(--sep); }
+.rp-more { padding: 6px 0 2px; font-size: 12px; }
+/* 底部悬浮 Dock 内嵌评论输入框 */
+.dock { gap: 4px; padding: 6px 8px; }
+.dock .pill { padding: 0 8px; gap: 4px; font-size: 14px; flex: 0 0 auto; }
+.dock-input {
+  flex: 1; min-width: 0; height: 38px; border-radius: 19px; background: var(--fill);
+  display: flex; align-items: center; gap: 4px; padding: 0 5px 0 12px;
+  transition: box-shadow .18s ease, background .18s ease;
+}
+.dock-input:focus-within { background: #E5E5EA; box-shadow: inset 0 0 0 1px rgba(255, 149, 0, .45); }
+.dock-input.replying { background: var(--tint-soft); }
+.dock-input input {
+  flex: 1; min-width: 0; border: 0; background: transparent; outline: none;
+  font-size: 14px; color: var(--label); line-height: 20px;
+}
+.dock-input input::placeholder { color: var(--label2); }
+.dock-cancel {
+  width: 20px; height: 20px; border-radius: 50%; border: 0; flex: 0 0 auto;
+  background: rgba(60, 60, 67, .18); color: #fff; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.dock-send {
+  height: 28px; padding: 0 11px; border-radius: 14px; border: 0; flex: 0 0 auto;
+  font-size: 13px; font-weight: 600; background: rgba(60, 60, 67, .12); color: var(--label2);
+  cursor: default; transition: background .15s ease, color .15s ease;
+}
+.dock-send.ready { background: var(--tint); color: #fff; cursor: pointer; }
+.dock-send:disabled { opacity: .85; }
 .copyright { text-align: center; padding: 8px 0 16px; }

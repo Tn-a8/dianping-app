@@ -43,8 +43,16 @@
               <div class="b">
                 <h3>{{b.title}}</h3>
                 <div class="f">
-                  <em :class="{on: b.isLike}" @click.prevent="addLike(b)"><v-icon :name="b.isLike ? 'heart-fill' : 'heart'" :size="14"></v-icon>{{b.liked}}</em>
+                  <em :class="{on: b.isLike}" @click.stop.prevent="addLike(b)"><v-icon :name="b.isLike ? 'heart-fill' : 'heart'" :size="14"></v-icon>{{b.liked}}</em>
                   <span><v-icon name="message" :size="14"></v-icon>{{b.comments}}</span>
+                </div>
+                <div class="card-ops">
+                  <button type="button" class="card-op" @click.stop.prevent="editBlog(b)">
+                    <v-icon name="edit" :size="13"></v-icon>编辑
+                  </button>
+                  <button type="button" class="card-op del" @click.stop.prevent="deleteBlog(b)">
+                    <v-icon name="trash" :size="13"></v-icon>删除
+                  </button>
                 </div>
               </div>
             </a>
@@ -96,6 +104,8 @@
       blogs: [],
       blogs2: [], // 关注的人的笔记
       feedLoaded: false,
+      feedLoading: false,
+      feedReqSeq: 0,
       params: {
         minTime: 0, // 上一次拉取到的时间戳
         offset: 0, // 偏移量
@@ -109,29 +119,75 @@
       cover(b) { return (b.images || "").split(",")[0]; },
       queryBlogs() {
         axios.get("/blog/of/me")
-          .then(({data}) => this.blogs = data)
+          .then(({data}) => this.blogs = data || [])
           .catch(this.$message.error)
       },
-      queryBlogsOfFollow(clear) {
+      editBlog(b) {
+        if (b && b.id) {
+          location.href = "/blog-edit.html?id=" + b.id;
+        }
+      },
+      deleteBlog(b) {
+        if (!b || !b.id) return;
+        this.$confirm("删除后不可恢复，确定删除这篇笔记吗？", "删除笔记", {
+          confirmButtonText: "删除",
+          cancelButtonText: "取消",
+          confirmButtonClass: "el-button--danger"
+        }).then(() => {
+          axios.delete("/blog/" + b.id)
+            .then(() => {
+              this.$message.success("已删除");
+              this.blogs = this.blogs.filter(item => item.id !== b.id);
+            })
+            .catch(err => this.$message.error(err));
+        }).catch(() => {});
+      },
+      queryBlogsOfFollow(clear, emptyCount = 0, isRetry = false, reqSeq = null) {
+        if (!isRetry) {
+          if (!clear && this.feedLoading) return;
+          this.feedLoading = true;
+          reqSeq = ++this.feedReqSeq;
+        }
         if (clear) {
           this.params.offset = 0;
           this.params.minTime = new Date().getTime() + 1;
+          this.blogs2 = [];
+          this.feedLoaded = false;
         }
         let {minTime, offset: os} = this.params;
-        axios.get("/blog/of/follow", {
-            params: {offset: os, lastId: minTime || new Date().getTime() + 1}
-          })
+        let lastId = minTime || (new Date().getTime() + 1);
+        axios.get(`/blog/of/follow?lastId=${lastId}&offset=${os || 0}`)
           .then(({data}) => {
-            this.feedLoaded = true;
+            if (reqSeq !== this.feedReqSeq) return;
             if (!data) {
+              this.feedLoaded = true;
+              this.feedLoading = false;
               return;
             }
             let {list, ...params} = data;
-            list.forEach(b => b.img = b.images.split(",")[0])
-            this.blogs2 = clear ? list : this.blogs2.concat(list);
             this.params = params;
+            if (!list || list.length === 0) {
+              // 该页笔记已被物理删除，推进游标后自动续拉下一页（最多连续空页 10 次防死循环）
+              if (emptyCount < 10) {
+                this.queryBlogsOfFollow(false, emptyCount + 1, true, reqSeq);
+              } else {
+                this.feedLoaded = true;
+                this.feedLoading = false;
+              }
+              return;
+            }
+            list.forEach(b => b.img = (b.images || "").split(",")[0]);
+            this.blogs2 = this.blogs2.concat(list);
+            this.feedLoaded = true;
+            this.feedLoading = false;
           })
-          .catch(e => console.log(e))
+          .catch(e => {
+            if (reqSeq === this.feedReqSeq) {
+              this.feedLoaded = true;
+              this.feedLoading = false;
+            }
+            console.log(e);
+          })
       },
       queryUser() {
         // 查询用户信息

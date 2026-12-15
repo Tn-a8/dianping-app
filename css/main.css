@@ -183,3 +183,16 @@ h1, h2, h3, p { margin: 0; }
 .el-dropdown-menu__item:not(.is-disabled):hover, .el-dropdown-menu__item:focus { background: var(--fill); color: var(--label); }
 .el-popper .popper__arrow { display: none; }
 .el-dropdown-link { outline: none; }
+/* 确认弹窗（适配 430px 移动端 iOS Alert 风格） */
+.el-message-box {
+  width: min(310px, calc(100vw - 48px)); border-radius: 16px; border: 0; padding-bottom: 14px;
+  background: rgba(255, 255, 255, .96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .18); font-family: var(--font);
+}
+.el-message-box__header { padding: 18px 18px 6px; }
+.el-message-box__title { font-size: 17px; font-weight: 600; color: var(--label); }
+.el-message-box__headerbtn { top: 14px; right: 14px; }
+.el-message-box__content { padding: 6px 18px 14px; font-size: 15px; line-height: 21px; color: var(--label2); }
+.el-message-box__btns { padding: 4px 18px 0; display: flex; justify-content: flex-end; gap: 8px; }
+.el-message-box__btns .el-button { height: 34px; padding: 0 16px; font-size: 14px; }
+.el-button--danger { background: var(--red) !important; border-color: var(--red) !important; color: #fff !important; }

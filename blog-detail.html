@@ -29,9 +29,17 @@
         <img class="avatar" :src="blog.icon || '/imgs/icons/default-icon.png'" alt="">
         <div class="n">
           <b>{{blog.name}}</b>
-          <span>{{formatTime(new Date(blog.createTime))}}</span>
+          <span>{{blog.createTime ? formatTime(new Date(blog.createTime)) : ''}}</span>
         </div>
-        <button class="btn btn-fill btn-sm" v-show="!user || user.id !== blog.userId" @click="follow">{{followed ? '已关注' : '关注'}}</button>
+        <div class="author-acts" v-if="isMine">
+          <button type="button" class="btn btn-tinted btn-xs" @click="editBlog">
+            <v-icon name="edit" :size="13"></v-icon>编辑
+          </button>
+          <button type="button" class="btn btn-danger-soft btn-xs" @click="deleteBlog">
+            <v-icon name="trash" :size="13"></v-icon>删除
+          </button>
+        </div>
+        <button class="btn btn-fill btn-sm" v-else-if="blog.userId" @click="follow">{{followed ? '已关注' : '关注'}}</button>
       </div>
       <h1>{{blog.title}}</h1>
       <div class="blog-text" v-html="blog.content"></div>
@@ -52,25 +60,87 @@
 
       <div class="sec-head" id="comments"><h2 class="t3">网友评价</h2><span class="fn muted">{{blog.comments || 0}} 条</span></div>
       <div class="group comments">
-        <div class="cm" v-for="i in 3" :key="i">
-          <img src="/imgs/icons/kkjtbcr.jpg" alt="">
+        <div class="cm-empty" v-if="!commentsLoaded && commentLoading">正在加载评论...</div>
+        <div class="cm-empty" v-else-if="commentsLoaded && !comments.length">还没有评论，抢先说点什么吧</div>
+        <div class="cm" v-for="c in comments" :key="c.id">
+          <img class="avatar" :src="c.icon || '/imgs/icons/default-icon.png'" alt="">
           <div class="b">
-            <b>叶小乙 <span>Lv5</span></b>
-            <span class="stars"><v-icon v-for="n in 5" :key="n" name="star-fill" :size="11"></v-icon></span>
-            <p>某平台上买的券，价格可以当工作餐吃，虽然价格便宜，但是这家店一点都没有...</p>
+            <div class="cm-head">
+              <b>{{c.nickName || '匿名用户'}}</b>
+              <span class="cm-time">{{formatCommentTime(c.createTime)}}</span>
+            </div>
+            <p class="cm-text" @click="startReply(c, null)">{{c.content}}</p>
+            <div class="cm-ops">
+              <button type="button" class="cm-act" @click="startReply(c, null)">回复</button>
+              <button type="button" class="cm-act cm-del" v-if="isMyComment(c)" @click.stop="deleteComment(c, null)">删除</button>
+            </div>
+            <div class="replies" v-if="c.replies && c.replies.length">
+              <div class="rp" v-for="r in c.replies" :key="r.id">
+                <img class="avatar" :src="r.icon || '/imgs/icons/default-icon.png'" alt="">
+                <div class="rp-b">
+                  <div class="cm-head">
+                    <b>{{r.nickName || '匿名用户'}}</b>
+                    <span class="cm-time">{{formatCommentTime(r.createTime)}}</span>
+                  </div>
+                  <p class="rp-text" @click="startReply(c, r)">
+                    <span class="reply-to" v-if="getReplyTargetName(c, r)">回复 <em>@{{getReplyTargetName(c, r)}}</em>：</span>{{r.content}}
+                  </p>
+                  <div class="cm-ops">
+                    <button type="button" class="cm-act" @click="startReply(c, r)">回复</button>
+                    <button type="button" class="cm-act cm-del" v-if="isMyComment(r)" @click.stop="deleteComment(r, c)">删除</button>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="more-link rp-more" v-if="c.replyHasMore" :disabled="c.replyLoading" @click="loadMoreReplies(c)">
+                {{c.replyLoading ? '加载中...' : '展开更多回复'}}
+              </button>
+            </div>
           </div>
         </div>
+        <button type="button" class="more-link cm-more" v-if="commentHasMore" :disabled="commentLoading" @click="loadMoreComments">
+          {{commentLoading ? '加载中...' : '加载更多评论'}}
+        </button>
       </div>
       <p class="fn muted copyright">copyright ©2021 hmdp.com</p>
     </div>
   </main>
 
   <div class="dock">
+    <div class="dock-input" :class="{replying: !!replyTarget}">
+      <input
+        ref="commentInput"
+        v-model="commentContent"
+        type="text"
+        maxlength="500"
+        :placeholder="inputPlaceholder"
+        @keyup.enter="submitComment"
+      >
+      <button
+        type="button"
+        class="dock-cancel"
+        v-if="replyTarget"
+        title="取消回复"
+        @mousedown.prevent
+        @click="cancelReply"
+      >
+        <v-icon name="close" :size="12"></v-icon>
+      </button>
+      <button
+        type="button"
+        class="dock-send"
+        :class="{ready: canSend}"
+        :disabled="!canSend || commentSubmitting"
+        @mousedown.prevent
+        @click="submitComment"
+      >
+        {{commentSubmitting ? '...' : '发送'}}
+      </button>
+    </div>
     <button class="pill" :class="{liked: blog.isLike}" @click="addLike">
-      <v-icon :name="blog.isLike ? 'heart-fill' : 'heart'" :size="20"></v-icon>{{blog.liked || 0}}
+      <v-icon :name="blog.isLike ? 'heart-fill' : 'heart'" :size="19"></v-icon>{{blog.liked || 0}}
     </button>
     <button class="pill" @click="toComments">
-      <v-icon name="message" :size="20"></v-icon>{{blog.comments || 0}}
+      <v-icon name="message" :size="19"></v-icon>{{blog.comments || 0}}
     </button>
   </div>
 </div>
@@ -95,6 +165,14 @@
       likes: [],
       user: {}, // 登录用户
       followed: false, // 是否关注了
+      comments: [],
+      commentPage: 1,
+      commentHasMore: false,
+      commentLoading: false,
+      commentsLoaded: false,
+      commentContent: "",
+      commentSubmitting: false,
+      replyTarget: null, // { parentId, answerId, nickName }
       _width: 0,
       duration: 300,
       container: null,
@@ -106,7 +184,16 @@
       resistance: 0.3
     },
     computed: {
-      scoreText() { return ((this.shop.score || 0) / 10).toFixed(1); }
+      scoreText() { return ((this.shop.score || 0) / 10).toFixed(1); },
+      isMine() {
+        return !!(this.user && this.user.id && this.blog && this.blog.userId && this.user.id === this.blog.userId);
+      },
+      inputPlaceholder() {
+        return this.replyTarget ? ("回复 @" + this.replyTarget.nickName) : "说点什么...";
+      },
+      canSend() {
+        return !!(this.commentContent && this.commentContent.trim());
+      }
     },
     created() {
       let id = util.getUrlParam("id");
@@ -137,18 +224,278 @@
           location.href = "/other-info.html?id=" + this.blog.userId
         }
       },
+      editBlog() {
+        if (this.blog.id) {
+          location.href = "/blog-edit.html?id=" + this.blog.id;
+        }
+      },
+      deleteBlog() {
+        if (!this.blog.id) return;
+        this.$confirm("删除后不可恢复，确定删除这篇笔记吗？", "删除笔记", {
+          confirmButtonText: "删除",
+          cancelButtonText: "取消",
+          confirmButtonClass: "el-button--danger"
+        }).then(() => {
+          axios.delete("/blog/" + this.blog.id)
+            .then(() => {
+              this.$message.success("已删除");
+              setTimeout(() => {
+                location.href = "/info.html";
+              }, 300);
+            })
+            .catch(err => this.$message.error(err));
+        }).catch(() => {});
+      },
       queryBlogById(id) {
         axios.get("/blog/" + id)
           .then(({data}) => {
-            data.images = data.images.split(",")
+            data.images = data.images ? data.images.split(",").filter(Boolean) : [];
             this.blog = data;
             document.title = data.title + " - 黑马点评";
             this.$nextTick(this.init);
-            this.queryShopById(data.shopId)
+            if (data.shopId) {
+              this.queryShopById(data.shopId);
+            }
             this.queryLikeList(id);
             this.queryLoginUser();
+            this.queryComments(true);
           })
           .catch(this.$message.error)
+      },
+      refreshBlogMeta() {
+        if (!this.blog.id) return;
+        axios.get("/blog/" + this.blog.id)
+          .then(({data}) => {
+            if (!data) return;
+            this.$set(this.blog, "comments", data.comments);
+            this.$set(this.blog, "liked", data.liked);
+            this.$set(this.blog, "isLike", data.isLike);
+          })
+          .catch(console.log);
+      },
+      isMyComment(item) {
+        return !!(this.user && this.user.id && item && this.user.id === item.userId);
+      },
+      wrapParentComment(c) {
+        return Object.assign({}, c, {
+          replies: [],
+          replyPage: 1,
+          replyHasMore: false,
+          replyLoading: false
+        });
+      },
+      queryComments(reset) {
+        if (!this.blog.id) return;
+        if (reset) {
+          this.commentPage = 1;
+        }
+        this.commentLoading = true;
+        axios.get("/blog-comments/" + this.blog.id + "?current=" + this.commentPage)
+          .then(({data}) => {
+            const list = (data || []).map(this.wrapParentComment);
+            this.comments = reset ? list : this.comments.concat(list);
+            this.commentHasMore = list.length === 10;
+            this.commentsLoaded = true;
+            // 并发拉取本批一级评论的首屏二级回复
+            list.forEach(item => this.fetchReplies(item, 1, true));
+          })
+          .catch(err => {
+            this.commentsLoaded = true;
+            this.$message.error(err);
+          })
+          .finally(() => {
+            this.commentLoading = false;
+          });
+      },
+      loadMoreComments() {
+        if (this.commentLoading || !this.commentHasMore) return;
+        this.commentPage += 1;
+        this.queryComments(false);
+      },
+      fetchReplies(parentComment, page, replace) {
+        parentComment.replyLoading = true;
+        return axios.get("/blog-comments/replies/" + parentComment.id + "?current=" + page)
+          .then(({data}) => {
+            const list = data || [];
+            parentComment.replies = replace ? list : parentComment.replies.concat(list);
+            parentComment.replyPage = page;
+            parentComment.replyHasMore = list.length === 10;
+          })
+          .catch(err => console.log(err))
+          .finally(() => {
+            parentComment.replyLoading = false;
+          });
+      },
+      loadMoreReplies(parentComment) {
+        if (parentComment.replyLoading || !parentComment.replyHasMore) return;
+        this.fetchReplies(parentComment, parentComment.replyPage + 1, false);
+      },
+      async reloadComments(afterPost) {
+        if (!this.blog.id) return;
+        const targetPages = Math.max(1, this.commentPage || 1);
+        this.commentLoading = true;
+        try {
+          let all = [];
+          let lastPage = 1;
+          let hasMore = false;
+          for (let p = 1; p <= targetPages; p++) {
+            const { data } = await axios.get("/blog-comments/" + this.blog.id + "?current=" + p);
+            const list = (data || []).map(this.wrapParentComment);
+            all = all.concat(list);
+            lastPage = p;
+            hasMore = list.length === 10;
+            if (!hasMore) break;
+          }
+          // 若刚发了一级评论且原有最后一页已满，顺带拉取下一页使新评论立即展示
+          if (afterPost && hasMore) {
+            const nextPage = lastPage + 1;
+            const { data } = await axios.get("/blog-comments/" + this.blog.id + "?current=" + nextPage);
+            const extra = (data || []).map(this.wrapParentComment);
+            if (extra.length) {
+              all = all.concat(extra);
+              lastPage = nextPage;
+              hasMore = extra.length === 10;
+            } else {
+              hasMore = false;
+            }
+          }
+          this.comments = all;
+          this.commentPage = lastPage;
+          this.commentHasMore = hasMore;
+          this.commentsLoaded = true;
+          all.forEach(item => this.fetchReplies(item, 1, true));
+        } catch (err) {
+          this.$message.error(err);
+        } finally {
+          this.commentLoading = false;
+        }
+      },
+      async reloadRepliesForParent(parentComment, afterPost) {
+        const targetPages = Math.max(1, parentComment.replyPage || 1);
+        parentComment.replyLoading = true;
+        try {
+          let all = [];
+          let lastPage = 1;
+          let hasMore = false;
+          for (let p = 1; p <= targetPages; p++) {
+            const { data } = await axios.get("/blog-comments/replies/" + parentComment.id + "?current=" + p);
+            const list = data || [];
+            all = all.concat(list);
+            lastPage = p;
+            hasMore = list.length === 10;
+            if (!hasMore) break;
+          }
+          if (afterPost && hasMore) {
+            const nextPage = lastPage + 1;
+            const { data } = await axios.get("/blog-comments/replies/" + parentComment.id + "?current=" + nextPage);
+            const extra = data || [];
+            if (extra.length) {
+              all = all.concat(extra);
+              lastPage = nextPage;
+              hasMore = extra.length === 10;
+            } else {
+              hasMore = false;
+            }
+          }
+          parentComment.replies = all;
+          parentComment.replyPage = lastPage;
+          parentComment.replyHasMore = hasMore;
+        } catch (err) {
+          this.$message.error(err);
+        } finally {
+          parentComment.replyLoading = false;
+        }
+      },
+      getReplyTargetName(parentComment, reply) {
+        if (!reply || !reply.answerId || reply.answerId === reply.parentId) {
+          return "";
+        }
+        const list = (parentComment && parentComment.replies) || [];
+        const target = list.find(r => r.id === reply.answerId);
+        return target && target.nickName ? target.nickName : "";
+      },
+      startReply(parentComment, reply) {
+        const target = reply || parentComment;
+        this.replyTarget = {
+          parentId: parentComment.id,
+          answerId: target.id,
+          nickName: target.nickName || "匿名用户"
+        };
+        this.$nextTick(() => {
+          if (this.$refs.commentInput) {
+            this.$refs.commentInput.focus();
+          }
+        });
+      },
+      cancelReply() {
+        this.replyTarget = null;
+      },
+      submitComment() {
+        const text = (this.commentContent || "").trim();
+        if (!text || this.commentSubmitting || !this.blog.id) return;
+        const target = this.replyTarget;
+        const payload = {
+          blogId: this.blog.id,
+          parentId: target ? target.parentId : 0,
+          answerId: target ? target.answerId : 0,
+          content: text
+        };
+        this.commentSubmitting = true;
+        axios.post("/blog-comments", payload)
+          .then(() => {
+            this.commentContent = "";
+            this.replyTarget = null;
+            this.$message.success(payload.parentId > 0 ? "回复成功" : "评论成功");
+            this.refreshBlogMeta();
+            if (payload.parentId > 0) {
+              const parent = this.comments.find(c => c.id === payload.parentId);
+              if (parent) {
+                this.reloadRepliesForParent(parent, true);
+              } else {
+                this.reloadComments(false);
+              }
+            } else {
+              this.reloadComments(true);
+            }
+          })
+          .catch(err => this.$message.error(err))
+          .finally(() => {
+            this.commentSubmitting = false;
+          });
+      },
+      deleteComment(item, parentComment) {
+        const isTop = !parentComment;
+        const tip = isTop ? "删除这条评论及其下的全部回复吗？" : "确定删除这条回复吗？";
+        this.$confirm(tip, "删除评论", {
+          confirmButtonText: "删除",
+          cancelButtonText: "取消",
+          confirmButtonClass: "el-button--danger"
+        }).then(() => {
+          axios.delete("/blog-comments/" + item.id)
+            .then(() => {
+              this.$message.success("已删除");
+              if (this.replyTarget && (this.replyTarget.answerId === item.id || this.replyTarget.parentId === item.id)) {
+                this.replyTarget = null;
+              }
+              this.refreshBlogMeta();
+              if (isTop) {
+                this.reloadComments(false);
+              } else {
+                this.reloadRepliesForParent(parentComment, false);
+              }
+            })
+            .catch(err => this.$message.error(err));
+        }).catch(() => {});
+      },
+      formatCommentTime(t) {
+        if (!t) return "";
+        const d = new Date(t);
+        if (isNaN(d.getTime())) return "";
+        const pad = n => (n < 10 ? "0" + n : "" + n);
+        const now = new Date();
+        const sameYear = d.getFullYear() === now.getFullYear();
+        const datePart = (sameYear ? "" : (d.getFullYear() + "-")) + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        return datePart + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
       },
       queryShopById(shopId) {
         axios.get("/shop/" + shopId)
@@ -168,7 +515,7 @@
           .then(() => {
             axios.get("/blog/" + this.blog.id)
               .then(({data}) => {
-                data.images = data.images.split(",")
+                data.images = data.images ? data.images.split(",").filter(Boolean) : [];
                 this.blog = data;
                 this.queryLikeList(this.blog.id);
               })
@@ -190,6 +537,7 @@
           .catch(this.$message.error)
       },
       formatTime(b) {
+        if (!b || isNaN(b.getTime())) return "";
         return b.getFullYear() + "年" + (b.getMonth() + 1) + "月" + b.getDate() + "日 ";
       },
       queryLoginUser() {
