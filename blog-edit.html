@@ -166,6 +166,10 @@
           this.$message.warning("请至少上传一张照片");
           return;
         }
+        if (!this.isEdit && (!this.selectedShop || !this.selectedShop.id)) {
+          this.$message.warning("请选择关联商户");
+          return;
+        }
         this.submitting = true;
         if (this.isEdit) {
           const payload = {
