@@ -44,7 +44,7 @@
                 <h3>{{b.title}}</h3>
                 <div class="f">
                   <em :class="{on: b.isLike}" @click.stop.prevent="addLike(b)"><v-icon :name="b.isLike ? 'heart-fill' : 'heart'" :size="14"></v-icon>{{b.liked}}</em>
-                  <span><v-icon name="message" :size="14"></v-icon>{{b.comments}}</span>
+                  <span><v-icon name="message" :size="14"></v-icon>{{b.comments || 0}}</span>
                 </div>
                 <div class="card-ops">
                   <button type="button" class="card-op" @click.stop.prevent="editBlog(b)">

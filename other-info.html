@@ -41,7 +41,7 @@
                 <h3>{{b.title}}</h3>
                 <div class="f">
                   <em><v-icon name="heart" :size="14"></v-icon>{{b.liked}}</em>
-                  <span><v-icon name="message" :size="14"></v-icon>{{b.comments}}</span>
+                  <span><v-icon name="message" :size="14"></v-icon>{{b.comments || 0}}</span>
                 </div>
               </div>
             </a>
