@@ -8,9 +8,6 @@ Vue.component("footBar", {
       <a :class="{on: activeBtn === 1}" href="/index.html">
         <v-icon :name="activeBtn === 1 ? 'home-fill' : 'home'" :size="26"></v-icon><span>首页</span>
       </a>
-      <a :class="{on: activeBtn === 2}" href="javascript:void(0)" @click="todo('地图')">
-        <v-icon :name="activeBtn === 2 ? 'map-fill' : 'map'" :size="26"></v-icon><span>地图</span>
-      </a>
       <a class="pub" href="/blog-edit.html">
         <v-icon name="plus-fill" :size="26"></v-icon><span>发布</span>
       </a>

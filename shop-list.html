@@ -21,7 +21,6 @@
   </div>
   <div class="seg">
     <span :class="{on: params.sortBy === ''}" @click="sortAndQuery('')">综合</span>
-    <span :class="{on: params.sortBy === 'distance'}" @click="sortAndQuery('distance')">距离</span>
     <span :class="{on: params.sortBy === 'comments'}" @click="sortAndQuery('comments')">人气</span>
     <span :class="{on: params.sortBy === 'score'}" @click="sortAndQuery('score')">评分</span>
   </div>
@@ -38,7 +37,7 @@
             <b>{{scoreText(s)}}</b>
             <span>{{s.comments}} 条评价</span>
           </div>
-          <div class="s">{{s.area}}<template v-if="s.distance"> · {{distanceText(s)}}</template></div>
+          <div class="s">{{s.area}}</div>
           <div class="p">¥{{s.avgPrice}}<span>/人</span></div>
         </div>
         <v-icon name="right" class="chev"></v-icon>
@@ -81,7 +80,6 @@
     methods: {
       starCount(s) { return Math.round((s.score || 0) / 10); },
       scoreText(s) { return ((s.score || 0) / 10).toFixed(1); },
-      distanceText(s) { return s.distance < 1000 ? s.distance.toFixed(1) + 'm' : (s.distance / 1000).toFixed(1) + 'km'; },
       queryTypes() {
         axios.get("/shop-type/list")
           .then(({data}) => { this.types = data; })
