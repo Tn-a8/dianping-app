@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+  <meta name="theme-color" content="#F2F2F7">
+  <title>AI 探店助手 - 黑马点评</title>
+  <link rel="stylesheet" href="./css/element.css">
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/ai-chat.css">
+</head>
+<body>
+<div id="app" class="has-tab">
+  <div class="nav">
+    <span style="width:72px"></span>
+    <span class="nav-title">AI 探店助手</span>
+    <button class="nav-btn new-chat" :disabled="!messages.length" @click="newChat">新对话</button>
+  </div>
+
+  <main class="page" ref="page" :style="{paddingBottom: pagePadding + 'px'}" @scroll="onScroll">
+    <!-- 空对话：欢迎卡 + 快捷问题 / 未登录提示 -->
+    <div class="welcome" v-if="!messages.length">
+      <span class="logo"><v-icon name="sparkle-fill" :size="30"></v-icon></span>
+      <h1>你好，我是黑马点评 AI 探店助手</h1>
+      <p>基于平台商户档案、探店笔记与平台规则为你解答，帮你找店、比价、了解优惠规则。</p>
+      <template v-if="checked">
+        <div class="quick" v-if="loggedIn">
+          <button type="button" v-for="q in quickQuestions" :key="q" :disabled="sending" @click="send(q)">{{q}}</button>
+        </div>
+        <div class="login-tip" v-else>
+          <p>登录后即可使用 AI 助手</p>
+          <button type="button" class="btn btn-fill btn-sm" @click="toLogin">去登录</button>
+        </div>
+      </template>
+    </div>
+
+    <!-- 对话消息 -->
+    <div class="chat" v-else>
+      <div class="msg" :class="m.role" v-for="m in messages" :key="m.id">
+        <template v-if="m.role === 'user'">
+          <div class="bubble-user">{{m.content}}</div>
+        </template>
+        <template v-else>
+          <span class="ai-av"><v-icon name="sparkle-fill" :size="16"></v-icon></span>
+          <div class="bubble-ai">
+            <div class="thinking" v-if="m.status === 'streaming' && !m.content">
+              <span class="dots3"><i></i><i></i><i></i></span>思考中…
+            </div>
+            <div class="slow-tip" v-if="m.status === 'streaming' && !m.content && slowTip">首次唤醒模型可能需要半分钟左右，请耐心等待</div>
+            <div class="md" v-if="m.content" v-html="renderMd(m.content)"></div>
+            <div class="msg-meta" v-if="m.status === 'stopped'">已停止生成</div>
+            <div class="msg-err" v-if="m.status === 'error'">
+              <span>{{m.errorMsg || 'AI 助手暂不可用，请稍后再试'}}</span>
+              <button type="button" class="retry-btn" v-if="m.id === lastFailedId && !sending" @click="retry(m)">重试</button>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </main>
+
+  <!-- 悬浮输入栏 -->
+  <div class="composer" ref="composer" :class="{disabled: !loggedIn}">
+    <span class="count" v-if="input.length >= 900">{{input.length}}/1000</span>
+    <textarea
+      ref="input"
+      v-model="input"
+      rows="1"
+      maxlength="1000"
+      :disabled="!loggedIn"
+      :placeholder="loggedIn ? '问问附近吃什么、优惠怎么用…' : '登录后即可提问'"
+      @input="autoResize"
+      @compositionstart="composing = true"
+      @compositionend="composing = false"
+      @keydown.enter="onEnter"
+    ></textarea>
+    <button type="button" class="stop-btn" v-if="sending" title="停止生成" @click="stop"><i class="sq"></i></button>
+    <button type="button" class="send-btn" v-else :disabled="!canSend" title="发送" @click="send()">
+      <v-icon name="send" :size="17"></v-icon>
+    </button>
+  </div>
+
+  <foot-bar :active-btn="2"></foot-bar>
+</div>
+
+<script src="./js/vue.js"></script>
+<script src="./js/icons.js"></script>
+<script src="./js/axios.min.js"></script>
+<script src="./js/element.js"></script>
+<script src="./js/common.js"></script>
+<script src="./js/footer.js"></script>
+<script src="./js/ai-chat.js"></script>
+<script>
+  const app = new Vue({
+    el: "#app",
+    data: {
+      user: null, // 当前登录用户
+      checked: false, // 登录态是否已校验
+      messages: [], // { id, role: 'user'|'assistant', content, status, errorMsg, question }
+      input: "",
+      sending: false,
+      controller: null,
+      runSeq: 0, // 当前流式请求序号，防止旧请求回调污染
+      composing: false, // 输入法组字中
+      slowTip: false,
+      slowTimer: null,
+      autoScroll: true,
+      composerH: 48,
+      saveTimer: null,
+      quickQuestions: [
+        "运河上街人均100以内有哪些推荐餐厅？",
+        "有哪些24小时营业的店？",
+        "秒杀券一个人能抢几张？",
+        "平台有哪些商户分类？"
+      ]
+    },
+    computed: {
+      loggedIn() {
+        return !!(this.user && this.user.id);
+      },
+      canSend() {
+        return this.loggedIn && !this.sending && !!this.input.trim();
+      },
+      lastFailedId() {
+        const last = this.messages[this.messages.length - 1];
+        return last && last.role === "assistant" && last.status === "error" ? last.id : null;
+      },
+      pagePadding() {
+        // Tab Bar 83 + 输入栏与 Tab Bar 间距 8 + 输入栏高度 + 底部留白 16
+        return 83 + 8 + this.composerH + 16;
+      }
+    },
+    watch: {
+      messages: {
+        deep: true,
+        handler() {
+          this.scheduleSave();
+        }
+      }
+    },
+    created() {
+      this.checkLogin();
+    },
+    mounted() {
+      this.measureComposer();
+      window.addEventListener("pagehide", this.onPageHide);
+    },
+    beforeDestroy() {
+      window.removeEventListener("pagehide", this.onPageHide);
+    },
+    methods: {
+      renderMd(text) {
+        return renderAiMarkdown(text);
+      },
+      toLogin() {
+        location.href = "/login.html";
+      },
+      /**
+       * 校验登录态：用 fetch 绕开 axios 401 自动跳转，未登录时停留本页展示登录引导
+       */
+      checkLogin() {
+        const token = sessionStorage.getItem("token");
+        if (!token) {
+          this.checked = true;
+          return;
+        }
+        fetch(util.commonURL + "/user/me", { headers: { authorization: token } })
+          .then(resp => {
+            if (resp.status === 401) {
+              sessionStorage.removeItem("token");
+              return null;
+            }
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            return resp.json();
+          })
+          .then(res => {
+            if (res && res.success && res.data && res.data.id) {
+              this.user = res.data;
+              this.restore();
+            } else if (res && res.success === false && res.errorMsg) {
+              this.$message.error(res.errorMsg);
+            }
+          })
+          .catch(() => this.$message.error("网络异常，请稍后重试"))
+          .finally(() => {
+            this.checked = true;
+          });
+      },
+      /** 恢复本标签页内暂存的对话（超过 30 分钟自动清空） */
+      restore() {
+        const list = AiChatStore.load(this.user.id);
+        // 上次离开时仍在生成的回答，标记为已停止
+        list.forEach(m => {
+          if (m.role === "assistant" && m.status === "streaming") {
+            m.status = "stopped";
+          }
+        });
+        this.messages = list;
+        if (list.length) {
+          this.$nextTick(() => this.scrollToBottom());
+        }
+      },
+      genId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      },
+      scheduleSave() {
+        if (!this.loggedIn) return;
+        clearTimeout(this.saveTimer);
+        this.saveTimer = setTimeout(() => this.persist(), 300);
+      },
+      persist(touch) {
+        if (!this.loggedIn) return;
+        if (!this.messages.length) {
+          AiChatStore.clear(this.user.id);
+          return;
+        }
+        const lastActive = touch ? Date.now() : (AiChatStore.lastActive(this.user.id) || Date.now());
+        AiChatStore.save(this.user.id, this.messages, lastActive);
+      },
+      onEnter(e) {
+        // Shift+Enter 换行；输入法组字中按 Enter 不发送
+        if (e.shiftKey || e.isComposing || this.composing || e.keyCode === 229) return;
+        e.preventDefault();
+        this.send();
+      },
+      autoResize() {
+        const el = this.$refs.input;
+        if (!el) return;
+        el.style.height = "auto";
+        el.style.height = Math.min(el.scrollHeight, 102) + "px";
+        this.measureComposer();
+      },
+      measureComposer() {
+        this.$nextTick(() => {
+          if (this.$refs.composer) {
+            this.composerH = this.$refs.composer.offsetHeight;
+          }
+        });
+      },
+      resetInput() {
+        this.input = "";
+        this.$nextTick(this.autoResize);
+      },
+      send(text) {
+        if (!this.loggedIn || this.sending) return;
+        const fromInput = text == null;
+        const q = (fromInput ? this.input : text).trim();
+        if (!q) {
+          if (fromInput) this.$message.warning("问题内容不能为空");
+          return;
+        }
+        if (q.length > 1000) {
+          this.$message.warning("问题内容不能超过1000字");
+          return;
+        }
+        if (fromInput) this.resetInput();
+        this.messages.push({ id: this.genId(), role: "user", content: q });
+        const ai = { id: this.genId(), role: "assistant", content: "", status: "streaming", errorMsg: "", question: q };
+        this.messages.push(ai);
+        this.runStream(ai);
+      },
+      retry(ai) {
+        if (this.sending || ai.id !== this.lastFailedId) return;
+        ai.content = "";
+        ai.errorMsg = "";
+        ai.status = "streaming";
+        this.runStream(ai);
+      },
+      runStream(ai) {
+        const seq = ++this.runSeq;
+        const controller = new AbortController();
+        this.controller = controller;
+        this.sending = true;
+        this.autoScroll = true;
+        this.persist(true);
+        this.startSlowTimer();
+        this.$nextTick(() => this.scrollToBottom());
+
+        const finish = () => {
+          if (seq !== this.runSeq) return;
+          this.sending = false;
+          this.controller = null;
+          this.clearSlowTimer();
+          this.persist(true);
+          this.$nextTick(() => this.scrollIfFollowing());
+        };
+
+        streamAiChat(ai.question, {
+          signal: controller.signal,
+          onMessage: ({ content }) => {
+            if (!content) return;
+            this.clearSlowTimer();
+            ai.content += content;
+            this.$nextTick(() => this.scrollIfFollowing());
+          },
+          onDone: (payload) => {
+            if (ai.status === "streaming") {
+              ai.status = payload && payload.aborted ? "stopped" : "done";
+            }
+            finish();
+          },
+          onError: (msg) => {
+            if (ai.status === "streaming") {
+              ai.status = "error";
+              ai.errorMsg = msg;
+            }
+            finish();
+          }
+        });
+      },
+      stop() {
+        if (this.controller) {
+          this.controller.abort();
+        }
+      },
+      startSlowTimer() {
+        this.clearSlowTimer();
+        this.slowTimer = setTimeout(() => {
+          this.slowTip = true;
+        }, 8000);
+      },
+      clearSlowTimer() {
+        clearTimeout(this.slowTimer);
+        this.slowTimer = null;
+        this.slowTip = false;
+      },
+      newChat() {
+        if (!this.messages.length) return;
+        this.$confirm("开启新对话后，AI 将不再记得之前的内容", "开启新对话", {
+          confirmButtonText: "开启",
+          cancelButtonText: "取消"
+        }).then(() => {
+          if (this.sending) this.stop();
+          axios.delete("/ai/chat/session")
+            .then(() => {
+              this.runSeq++;
+              this.sending = false;
+              this.controller = null;
+              this.clearSlowTimer();
+              this.messages = [];
+              clearTimeout(this.saveTimer);
+              AiChatStore.clear(this.user.id);
+              this.$message.success("已开启新对话");
+            })
+            .catch(err => this.$message.error(err));
+        }).catch(() => {});
+      },
+      /** 离开页面（切 Tab / 关闭）时中断生成，并同步落盘已生成内容 */
+      onPageHide() {
+        if (this.sending) {
+          const last = this.messages[this.messages.length - 1];
+          if (last && last.role === "assistant" && last.status === "streaming") {
+            last.status = "stopped";
+          }
+          if (this.controller) this.controller.abort();
+        }
+        clearTimeout(this.saveTimer);
+        this.persist(this.sending);
+      },
+      onScroll() {
+        const el = this.$refs.page;
+        if (!el) return;
+        this.autoScroll = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+      },
+      scrollIfFollowing() {
+        if (this.autoScroll) this.scrollToBottom();
+      },
+      scrollToBottom() {
+        const el = this.$refs.page;
+        if (el) el.scrollTop = el.scrollHeight;
+      }
+    }
+  });
+</script>
+</body>
+</html>

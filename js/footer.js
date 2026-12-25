@@ -8,6 +8,9 @@ Vue.component("footBar", {
       <a :class="{on: activeBtn === 1}" href="/index.html">
         <v-icon :name="activeBtn === 1 ? 'home-fill' : 'home'" :size="26"></v-icon><span>首页</span>
       </a>
+      <a :class="{on: activeBtn === 2}" href="/ai-chat.html">
+        <v-icon :name="activeBtn === 2 ? 'sparkle-fill' : 'sparkle'" :size="26"></v-icon><span>AI助手</span>
+      </a>
       <a class="pub" href="/blog-edit.html">
         <v-icon name="plus-fill" :size="26"></v-icon><span>发布</span>
       </a>
