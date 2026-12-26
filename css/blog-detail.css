@@ -19,15 +19,15 @@
 /* 正文 */
 .post { padding: 16px 16px 12px; }
 .author { display: flex; align-items: center; gap: 10px; }
-.author .avatar { width: 40px; height: 40px; }
-.author .n { flex: 1; min-width: 0; }
+.author .avatar { width: 40px; height: 40px; cursor: pointer; }
+.author .n { flex: 1; min-width: 0; cursor: pointer; }
 .author .n b { display: block; font-size: 16px; line-height: 20px; font-weight: 600; }
 .author .n span { font-size: 13px; line-height: 18px; color: var(--label2); }
 .author-acts { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 .btn-xs { height: 30px; padding: 0 11px; font-size: 13px; gap: 4px; }
 .btn-danger-soft { background: rgba(255, 59, 48, .12); color: var(--red); }
 .post h1 { font-size: 22px; line-height: 30px; font-weight: 700; margin-top: 14px; }
-.blog-text { font-size: 17px; line-height: 27px; color: #111; margin-top: 10px; word-break: break-word; }
+.blog-text { font-size: 17px; line-height: 27px; color: #111; margin-top: 10px; word-break: break-word; white-space: pre-line; }
 .blog-text img { max-width: 100%; height: auto; border-radius: 12px; margin-top: 8px; }
 /* 关联商户卡片 */
 .shop-card {

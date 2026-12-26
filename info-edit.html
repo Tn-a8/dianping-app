@@ -94,12 +94,22 @@
         axios.get("/user/me")
         .then(({data}) => {
           this.user = data;
-          this.info = JSON.parse(sessionStorage.getItem("userInfo")) || {}
+          this.queryUserInfo(data.id);
         })
         .catch(err => {
           this.$message.error(err);
           setTimeout(() => location.href = "login.html", 1000)
         })
+      },
+      queryUserInfo(userId) {
+        if (!userId) return;
+        axios.get("/user/info/" + userId)
+        .then(({data}) => {
+          if (!data) return;
+          this.info = data;
+          sessionStorage.setItem("userInfo", JSON.stringify(data));
+        })
+        .catch(err => this.$message.error(err));
       },
       goBack(){
         history.back();

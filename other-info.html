@@ -24,7 +24,7 @@
         <h1 class="t2">{{user.nickName || '用户'}}</h1>
         <span class="sh muted">杭州</span>
       </div>
-      <button class="btn btn-sm" :class="followed ? 'btn-gray' : 'btn-fill'" @click="follow">{{followed ? '已关注' : '关注'}}</button>
+      <button class="btn btn-sm" v-if="loginLoaded && user && user.id && (!loginUser || loginUser.id !== user.id)" :class="followed ? 'btn-gray' : 'btn-fill'" @click="follow">{{followed ? '已关注' : '关注'}}</button>
     </div>
     <div class="group bio">
       <p class="sh" v-if="info.introduce">{{info.introduce}}</p>
@@ -79,6 +79,7 @@
       util,
       user: "",
       loginUser: {},
+      loginLoaded: false,
       activeName: "1",
       info: {},
       blogs: [],
@@ -106,6 +107,9 @@
             this.loginUser = data;
           })
           .catch(console.log)
+          .finally(() => {
+            this.loginLoaded = true;
+          })
       },
       queryUser() {
         // 查询用户信息
@@ -133,10 +137,8 @@
             if (!data) {
               return
             }
-            // 保存用户详情
+            // 保存用户详情（注意：此处为他人资料，禁止覆盖当前登录用户的 sessionStorage.userInfo）
             this.info = data;
-            // 保存到本地
-            sessionStorage.setItem("userInfo", JSON.stringify(data))
           })
           .catch(err => {
             this.$message.error(err);

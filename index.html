@@ -36,8 +36,8 @@
     </div>
 
     <div class="sec-head"><h2>热门笔记</h2></div>
-    <div class="grid" v-if="blogs.length > 3">
-      <a class="gcard" v-for="b in blogs.slice(3)" :key="b.id" :href="'/blog-detail.html?id=' + b.id">
+    <div class="grid" v-if="blogs.length > 0">
+      <a class="gcard" v-for="b in gridBlogs" :key="b.id" :href="'/blog-detail.html?id=' + b.id">
         <img :src="b.img" alt="">
         <div class="b">
           <h3>{{b.title}}</h3>
@@ -75,9 +75,17 @@
     data: {
       isReachBottom: false,
       loaded: false,
+      loading: false,
+      noMore: false,
       types: [], // 类型列表
       blogs: [], // 笔记列表
       current: 1 // blog的页码
+    },
+    computed: {
+      // 超过 3 篇时前 3 篇展示在顶部横向精选，1~3 篇时全部展示在热门网格中避免空白
+      gridBlogs() {
+        return this.blogs.length > 3 ? this.blogs.slice(3) : this.blogs;
+      }
     },
     created() {
       this.queryTypes();
@@ -92,15 +100,25 @@
           .catch(err => this.$message.error(err));
       },
       queryHotBlogsScroll() {
+        if (this.loading || this.noMore) return;
+        this.loading = true;
         axios.get("/blog/hot?current=" + this.current)
           .then(({data}) => {
-            data.forEach(b => b.img = b.images.split(",")[0]);
-            this.blogs = this.blogs.concat(data);
-            this.loaded = true;
+            const list = data || [];
+            if (!list.length) {
+              this.noMore = true;
+              return;
+            }
+            list.forEach(b => b.img = (b.images || "").split(",")[0]);
+            this.blogs = this.blogs.concat(list);
           })
           .catch(err => {
-            this.loaded = true;
+            if (this.current > 1) this.current--;
             this.$message.error(err);
+          })
+          .finally(() => {
+            this.loading = false;
+            this.loaded = true;
           });
       },
       addLike(b) {
@@ -118,12 +136,12 @@
       },
       onScroll(e) {
         let el = e.target;
-        if (el.scrollTop + el.offsetHeight > el.scrollHeight && !this.isReachBottom) {
+        if (el.scrollTop + el.offsetHeight + 2 >= el.scrollHeight && !this.isReachBottom && !this.loading && !this.noMore) {
           this.isReachBottom = true;
           // 再次查询下一页数据
           this.current++;
           this.queryHotBlogsScroll();
-        } else {
+        } else if (el.scrollTop + el.offsetHeight + 2 < el.scrollHeight) {
           this.isReachBottom = false;
         }
       }

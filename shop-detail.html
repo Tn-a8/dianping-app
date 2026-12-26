@@ -50,8 +50,8 @@
               </div>
               <div class="stock" v-if="v.type">剩余 {{v.stock}} 张 · {{formatTime(v)}}</div>
             </div>
-            <button v-if="v.type" class="btn btn-sm" :class="isNotBegin(v) || v.stock < 1 ? 'btn-gray disabled' : 'btn-fill'" :disabled="isNotBegin(v) || v.stock < 1" @click="seckill(v)">{{isNotBegin(v) ? '未开始' : v.stock < 1 ? '已抢完' : '限时抢购'}}</button>
-            <button v-else class="btn btn-sm btn-tinted">抢购</button>
+            <button v-if="v.type" class="btn btn-sm" :class="isNotBegin(v) || v.stock < 1 || seckillingId === v.id ? 'btn-gray disabled' : 'btn-fill'" :disabled="isNotBegin(v) || v.stock < 1 || seckillingId === v.id" @click="seckill(v)">{{seckillingId === v.id ? '抢购中...' : isNotBegin(v) ? '未开始' : v.stock < 1 ? '已抢完' : '限时抢购'}}</button>
+            <button v-else class="btn btn-sm btn-tinted" @click="buyNormal(v)">抢购</button>
           </div>
         </div>
       </div>
@@ -88,7 +88,8 @@
       util,
       shop: {},
       images: [],
-      vouchers: []
+      vouchers: [],
+      seckillingId: null
     },
     computed: {
       starCount() { return Math.round((this.shop.score || 0) / 10); },
@@ -140,8 +141,13 @@
         if (!v) { this.$message.info("暂无可抢购的代金券"); return; }
         this.seckill(v);
       },
+      buyNormal() {
+        this.$message.info("普通代金券暂不支持在线抢购");
+      },
       seckill(v) {
-        if (!token) {
+        if (this.seckillingId) return;
+        const tk = sessionStorage.getItem("token");
+        if (!tk) {
           this.$message.error("请先登录");
           // 未登录，跳转
           setTimeout(() => { location.href = "/login.html"; }, 200);
@@ -160,12 +166,22 @@
           return;
         }
         // 秒杀抢购
+        this.seckillingId = v.id;
         axios.post("/voucher-order/seckill/" + v.id)
           .then(({data}) => {
-            // 抢购成功，这里输出订单id，支付功能TODO
+            // 抢购成功，乐观扣减展示库存并延时回刷服务端库存
+            if (typeof v.stock === "number" && v.stock > 0) {
+              v.stock--;
+            }
             this.$message.success("抢购成功，订单id：" + data);
+            if (this.shop && this.shop.id) {
+              setTimeout(() => this.queryVoucher(this.shop.id), 500);
+            }
           })
-          .catch(this.$message.error);
+          .catch(this.$message.error)
+          .finally(() => {
+            this.seckillingId = null;
+          });
       }
     }
   });

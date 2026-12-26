@@ -26,8 +26,8 @@
 
     <div class="post">
       <div class="author">
-        <img class="avatar" :src="blog.icon || '/imgs/icons/default-icon.png'" alt="">
-        <div class="n">
+        <img class="avatar" :src="blog.icon || '/imgs/icons/default-icon.png'" alt="" @click="toOtherInfo">
+        <div class="n" @click="toOtherInfo">
           <b>{{blog.name}}</b>
           <span>{{blog.createTime ? formatTime(new Date(blog.createTime)) : ''}}</span>
         </div>
@@ -42,7 +42,7 @@
         <button class="btn btn-fill btn-sm" v-else-if="blog.userId" @click="follow">{{followed ? '已关注' : '关注'}}</button>
       </div>
       <h1>{{blog.title}}</h1>
-      <div class="blog-text" v-html="blog.content"></div>
+      <div class="blog-text">{{blogContent}}</div>
 
       <a class="shop-card" v-if="shop.id" @click="toShop">
         <img :src="shop.image" alt="">
@@ -185,6 +185,11 @@
     },
     computed: {
       scoreText() { return ((this.shop.score || 0) / 10).toFixed(1); },
+      // 将历史种子数据中的 <br> 规范化为换行符，通过纯文本插值配合 pre-line 展示，兼顾换行保留与 XSS 防护
+      blogContent() {
+        const raw = this.blog && this.blog.content ? String(this.blog.content) : "";
+        return raw.replace(/<br\s*\/?>\r?\n?/gi, "\n").replace(/\r\n?/g, "\n");
+      },
       isMine() {
         return !!(this.user && this.user.id && this.blog && this.blog.userId && this.user.id === this.blog.userId);
       },
@@ -218,7 +223,8 @@
         if (el) this.$refs.page.scrollTo({top: el.offsetTop - 8, behavior: "smooth"});
       },
       toOtherInfo() {
-        if (this.blog.userId === this.user.id) {
+        if (!this.blog || !this.blog.userId) return;
+        if (this.user && this.blog.userId === this.user.id) {
           location.href = "/info.html"
         } else {
           location.href = "/other-info.html?id=" + this.blog.userId
